@@ -31,7 +31,7 @@ fun PuzzleListScreen(onSelect: (Puzzle) -> Unit, onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().background(PurpleDeep)) {
         Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = Gold) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Gold) }
                 Text("🧩 ألغاز كش مات", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(16.dp))
@@ -130,7 +130,7 @@ fun PuzzlePlayScreen(vm: PuzzleViewModel, onBack: () -> Unit) {
                             Icon(Icons.Default.SkipNext, null, tint = Gold)
                         }
                         OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.ArrowBack, null, tint = Danger)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Danger)
                         }
                     }
                 }
