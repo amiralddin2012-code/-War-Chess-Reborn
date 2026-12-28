@@ -119,8 +119,8 @@ FACTIONS = {
     "plague": ((0.27,0.34,0.12),(0.65,0.78,0.24),(0.08,0.12,0.025)),
     "infernal": ((0.25,0.035,0.035),(0.95,0.24,0.07),(0.08,0.01,0.015)),
     # Faithful baseline armies: bright human/elven host and dark undead host.
-    "white_army": ((0.78,0.73,0.59),(0.96,0.84,0.49),(0.22,0.20,0.16)),
-    "dark_army": ((0.25,0.27,0.29),(0.73,0.69,0.58),(0.055,0.045,0.05)),
+    "white_army": ((0.34,0.49,0.68),(0.88,0.88,0.82),(0.075,0.12,0.20)),
+    "dark_army": ((0.20,0.075,0.085),(0.70,0.63,0.54),(0.035,0.025,0.035)),
 }
 
 def add_warrior_armor(x, base, z, main, trim, dark, kind):
@@ -187,25 +187,34 @@ def add_humanoid_warrior(x, base, z, main, trim, dark, kind):
         cape_panel(x,base,z,dark if dark[0] < .3 else main,trim)
     # Role identity is carried by distinct armor, mount, crown and spell-focus silhouettes.
     if kind == "knight":
-        # Mounted cavalry silhouette: armored warhorse beneath the rider.
-        sphere(x,base+.78,z+.10,.255,.235,.39,main,16,10)
-        sphere(x,base+1.02,z-.245,.15,.235,.17,trim,14,9)
-        sphere(x,base+.94,z-.385,.12,.095,.11,dark,12,7)
+        # 2003-style mounted chess knight: a readable quadruped under the rider.
+        sphere(x,base+.77,z+.12,.30,.25,.46,main,14,9)
+        sphere(x,base+1.00,z-.245,.17,.27,.19,trim,14,9)
+        sphere(x,base+.91,z-.405,.15,.105,.14,dark,12,7)
+        box(x,base+.86,z-.49,.17,.045,.045,trim)
         for side in (-1,1):
-            sphere(x+side*.12,base+1.19,z-.27,.045,.09,.045,trim,8,5)
+            sphere(x+side*.12,base+1.20,z-.27,.045,.10,.045,trim,8,5)
+            sphere(x+side*.18,base+.92,z+.03,.075,.10,.08,dark,8,5)
             for fore_aft in (-1,1):
-                leg_z=z+.10+fore_aft*.22
-                cylinder(x+side*.16,base+.40,leg_z,.055,.045,.42,dark,10)
-                sphere(x+side*.16,base+.19,leg_z-.015,.07,.07,.10,trim,8,5)
-        box(x,base+1.00,z-.39,.12,.035,.035,dark)
-        # Reins and saddle blanket distinguish a cavalry unit from a statue.
-        box(x,base+.91,z+.02,.32,.12,.40,trim)
-        box(x,base+.98,z+.02,.24,.055,.30,dark)
+                leg_z=z+.12+fore_aft*.27
+                cylinder(x+side*.19,base+.40,leg_z,.060,.045,.46,main,8)
+                sphere(x+side*.19,base+.17,leg_z-.015,.075,.065,.11,trim,8,5)
+        box(x,base+.94,z+.04,.36,.15,.48,trim)
+        box(x,base+1.02,z+.04,.28,.07,.36,dark)
+        box(x,base+.67,z-.32,.23,.22,.07,main)
         if not dark[0] < .3:
-            # Feathered pegasus wings, layered as individual vanes.
+            # Raised Pegasus wings and forehead plume.
             for side in (-1,1):
-                for feather in range(5):
-                    box(x+side*(.24+feather*.035),base+1.02+feather*.095,z+.10,.19,.075,.13,trim)
+                for feather in range(6):
+                    box(x+side*(.25+feather*.038),base+1.00+feather*.105,z+.10,.22,.075,.12,trim)
+            for feather in range(3):
+                box(x+(feather-1)*.055,base+1.43+feather*.07,z-.22,.045,.22,.045,trim)
+        else:
+            # Skeletal mount with visible rib bars and a jagged mane.
+            for rib in range(4):
+                box(x,base+.70+rib*.075,z+.28,.42,.035,.035,trim)
+            for spike in range(4):
+                box(x+(spike-1.5)*.07,base+1.12+spike*.06,z+.02,.045,.20,.045,dark)
     elif kind == "queen":
         # Long layered royal gown over the greaves, not a narrow chess-piece stem.
         lathe(x,z,base,[(.24,.24),(.48,.30),(.78,.25),(1.00,.20)],main,16)
@@ -326,13 +335,18 @@ def make_piece(file,rank,kind,white,faction=None):
                 sphere(x+side*.11,base+1.18,z-.29,.035,.035,.025,dark,8,5)
             box(x,base+1.43,z-.04,.055,.22,.055,trim)
         elif kind == "queen":
-            # Elven Queen: swept ears and tall circlet.
+            # Elven Queen: long royal silhouette, swept ears and jeweled circlet.
+            lathe(x,z,base,[(.22,.29),(.42,.34),(.68,.27),(.94,.20),(1.08,.17)],main,18)
             sphere(x,base+1.23,z-.04,.17,.22,.15,trim,16,10)
             for side in (-1,1):
                 box(x+side*.25,base+1.23,z-.02,.22,.045,.055,trim)
                 box(x+side*.12,base+1.51,z-.02,.055,.34,.055,trim)
                 sphere(x+side*.12,base+1.69,z-.02,.055,.07,.055,trim,8,5)
             cylinder(x,base+1.38,z,.23,.19,.055,dark,20)
+            # Original-style sorceress spell focus.
+            sphere(x+.39,base+1.38,z-.08,.13,.13,.13,(.58,.22,.88),12,8)
+            for ray in range(4):
+                box(x+.39,base+1.38,z-.08,.025,.32,.025,(.74,.38,1.0))
         elif kind == "king":
             cylinder(x,base+1.30,z,.27,.23,.10,trim,20)
             for k in range(5):
