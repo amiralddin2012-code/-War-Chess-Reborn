@@ -21,18 +21,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.warchess.reborn.engine.Color as PieceColor
 import com.warchess.reborn.engine.GameStatus
 import com.warchess.reborn.engine.Piece
 import com.warchess.reborn.engine.PieceType
 import com.warchess.reborn.game.GameViewModel
+import com.warchess.reborn.sound.BackgroundMusicEngine
 import com.warchess.reborn.ui.theme.*
 
 private enum class BoardDisplayMode { BOTH, THREE_D, TWO_D }
 
 @Composable
 fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
+    val context = LocalContext.current
+    val musicEngine = remember(context) { BackgroundMusicEngine(context.applicationContext) }
+    var musicEnabled by remember { mutableStateOf(true) }
+    var musicVolume by remember { mutableStateOf(0.22f) }
+    LaunchedEffect(musicEnabled) {
+        if (musicEnabled) musicEngine.start() else musicEngine.stop()
+    }
+    LaunchedEffect(musicVolume) { musicEngine.setVolume(musicVolume) }
+    DisposableEffect(musicEngine) {
+        onDispose { musicEngine.release() }
+    }
     val s = vm.state
     val arenaIds = listOf(
         "desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum",
@@ -192,6 +205,29 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                         onSquareTap = vm::tapSquare
                     )
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("♫", color = Gold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("الموسيقى", color = Color.White, fontSize = 11.sp)
+                Switch(
+                    checked = musicEnabled,
+                    onCheckedChange = { musicEnabled = it }
+                )
+                Slider(
+                    value = musicVolume,
+                    onValueChange = { musicVolume = it },
+                    enabled = musicEnabled,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("${(musicVolume * 100).toInt()}%", color = Gold, fontSize = 10.sp)
             }
 
             Row(
