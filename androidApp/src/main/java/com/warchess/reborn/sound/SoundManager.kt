@@ -1,17 +1,22 @@
 package com.warchess.reborn.sound
 
-import android.media.AudioManager
-import android.media.ToneGenerator
+import android.content.Context
 
-class SoundManager {
-    private val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 60)
+/** Backwards-compatible game-event facade over the procedural audio engine. */
+class SoundManager(context: Context) {
+    private val engine = WarChessAudioEngine(context)
 
-    fun move() = tone.startTone(ToneGenerator.TONE_PROP_BEEP, 60)
-    fun capture() = tone.startTone(ToneGenerator.TONE_PROP_ACK, 100)
-    fun check() = tone.startTone(ToneGenerator.TONE_CDMA_ABBR_ALERT, 180)
-    fun win() = tone.startTone(ToneGenerator.TONE_CDMA_CONFIRM, 300)
-    fun lose() = tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 400)
-    fun select() = tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 40)
-    fun puzzleSolved() = tone.startTone(ToneGenerator.TONE_CDMA_CONFIRM, 500)
-    fun release() = tone.release()
+    fun move() = engine.playStoneImpact()
+    fun capture() = engine.playSwordClash(1.0f)
+    fun check() = engine.playMagic(dreamy = true)
+    fun win() = engine.playMagic(dreamy = true)
+    fun lose() = engine.playMagic(dreamy = false)
+    fun select() = engine.playArrowFly()
+    fun puzzleSolved() = engine.playMagic(dreamy = true)
+    fun blackStorm() = engine.playBlackStorm()
+    fun arrowFly(pan: Float = 0f) = engine.playArrowFly(pan)
+    fun playSample(source: String, volume: Float = 1f, x: Float = 0f, distance: Float = 1f, z: Float = 0f) =
+        engine.playSample(source, volume, x, distance, z)
+    fun setVolume(volume: Float) = engine.setMasterVolume(volume)
+    fun release() = engine.release()
 }
