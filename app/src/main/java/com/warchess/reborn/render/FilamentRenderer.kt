@@ -2,16 +2,19 @@ package com.warchess.reborn.render
 
 import android.content.Context
 import android.view.Surface
+import android.view.SurfaceView
 import com.google.android.filament.*
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.gltfio.AssetLoader
+import com.google.android.filament.gltfio.FilamentAsset
 import com.google.android.filament.gltfio.ResourceLoader
+import com.google.android.filament.gltfio.UbershaderProvider
 import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
 
 /**
- * Optional Filament 3D renderer.
- * Falls back gracefully when glTF assets are missing (see isAvailable).
+ * Optional Filament renderer. The Compose board remains the fallback if the
+ * device cannot initialize Filament or the optional GLB is absent.
  */
 class FilamentRenderer(private val context: Context) {
 
@@ -25,32 +28,40 @@ class FilamentRenderer(private val context: Context) {
     private var swapChain: SwapChain? = null
     private var camera: Camera? = null
     private var cameraEntity: Int = 0
+    private var sunEntity: Int = 0
 
     private var uiHelper: UiHelper? = null
+    private var materialProvider: UbershaderProvider? = null
     private var assetLoader: AssetLoader? = null
     private var resourceLoader: ResourceLoader? = null
+    private var boardAsset: FilamentAsset? = null
+    private var indirectLight: IndirectLight? = null
 
-    private var boardAsset: com.google.android.filament.gltfio.FilamentAsset? = null
-
-    fun initialize(surfaceView: android.view.SurfaceView): Boolean {
+    fun initialize(surfaceView: SurfaceView): Boolean {
         return try {
             Utils.init()
-            engine = Engine.create().also { e ->
-                renderer = e.createRenderer()
-                scene = e.createScene()
-                view = e.createView().apply {
-                    scene = this@FilamentRenderer.scene
-                    isPostProcessingEnabled = true
-                }
-                camera = e.createCamera(cameraEntity)
-                camera?.setExposure(16f, 1f / 125f, 100f)
-                camera?.setProjection(45.0, 16.0 / 9.0, 0.1, 100.0)
+            val e = Engine.create()
+            engine = e
+            renderer = e.createRenderer()
+            scene = e.createScene()
+            view = e.createView().apply {
+                scene = this@FilamentRenderer.scene
+                isPostProcessingEnabled = true
             }
 
-            // Simple procedural geometry so 3D works even without glTF
-            buildProceduralBoard()
+            cameraEntity = EntityManager.get().create()
+            camera = e.createCamera(cameraEntity).apply {
+                setExposure(16f, 1f / 125f, 100f)
+                setProjection(45.0, 16.0 / 9.0, 0.1, 100.0)
+                lookAt(0.0, 6.0, 8.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+            }
+            view?.camera = camera
 
-            // Try optional glTF board
+            materialProvider = UbershaderProvider(e)
+            assetLoader = AssetLoader(e, materialProvider!!, EntityManager.get())
+            resourceLoader = ResourceLoader(e, true)
+
+            buildProceduralLighting()
             loadGltfIfAvailable("models/board_arena.glb")
 
             uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply {
@@ -58,62 +69,62 @@ class FilamentRenderer(private val context: Context) {
                     override fun onNativeWindowChanged(surface: Surface) {
                         swapChain = engine?.createSwapChain(surface)
                     }
+
                     override fun onDetachedFromSurface() {
                         swapChain?.let { engine?.destroySwapChain(it) }
                         swapChain = null
                     }
+
                     override fun onResized(width: Int, height: Int) {
-                        view?.viewport = Viewport(width, height)
+                        if (height <= 0) return
+                        view?.viewport = Viewport(0, 0, width, height)
                         camera?.setProjection(45.0, width.toDouble() / height, 0.1, 100.0)
                     }
                 }
             }
             uiHelper?.attachTo(surfaceView)
 
-            // Indirect light for ambient
-            scene?.indirectLight = IndirectLight.Builder()
-                .irradiance(3, floatArrayOf(0.4f, 0.35f, 0.30f, 0.4f, 0.35f, 0.30f,
-                                          0.4f, 0.35f, 0.30f, 0.4f, 0.35f, 0.30f))
-                .build(engine!!)
-
             isAvailable = true
             true
-        } catch (e: Throwable) {
-            android.util.Log.e("FilamentRenderer", "init failed", e)
-            isAvailable = false
+        } catch (t: Throwable) {
+            android.util.Log.e("FilamentRenderer", "Initialization failed", t)
+            destroy()
             false
         }
     }
 
-    private fun buildProceduralBoard() {
+    private fun buildProceduralLighting() {
         val e = engine ?: return
-        // Simple ambient sun
-        val sunEntity = EntityManager.get().create()
+        val s = scene ?: return
+
+        sunEntity = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(1.0f, 0.96f, 0.88f)
-            .intensity(100000f)
+            .intensity(100_000f)
             .direction(-0.5f, -1.0f, -0.3f)
             .castShadows(true)
             .build(e, sunEntity)
-        scene?.addEntity(sunEntity)
+        s.addEntity(sunEntity)
+
+        indirectLight = IndirectLight.Builder()
+            .irradiance(3, FloatArray(27) { 0.15f })
+            .build(e)
+        s.indirectLight = indirectLight
     }
 
     private fun loadGltfIfAvailable(path: String) {
         val e = engine ?: return
+        val loader = assetLoader ?: return
+        val resources = resourceLoader ?: return
         try {
             val bytes = context.assets.open(path).use { it.readBytes() }
-            val loader = AssetLoader(e, EntityManager.get(),
-                e.createMaterialProvider { mat -> Material.Builder().build(e) })
             val asset = loader.createAsset(ByteBuffer.wrap(bytes)) ?: return
-            loader.createEntities(asset, scene)
-            val res = ResourceLoader(e, e.createTextureProvider { tex -> Texture.Builder().build(e) })
-            res.loadResources(asset)
-            res.asyncBeginLoad(asset)
             boardAsset = asset
-            assetLoader = loader
-            resourceLoader = res
-        } catch (e: Exception) {
-            android.util.Log.i("FilamentRenderer", "glTF not available: $path (${e.message})")
+            resources.asyncBeginLoad(asset)
+            scene?.addEntities(asset.entities)
+            scene?.addEntities(asset.lightEntities)
+        } catch (t: Throwable) {
+            android.util.Log.i("FilamentRenderer", "Optional GLB unavailable: $path", t)
         }
     }
 
@@ -124,11 +135,13 @@ class FilamentRenderer(private val context: Context) {
         val v = view ?: return
         val sc = swapChain ?: return
 
-        // Orbit camera: circle at 8 units distance
+        resourceLoader?.asyncUpdateLoad()
+        assetLoader?.gc()
+
         val time = frameTimeNanos / 1_000_000_000.0
-        val cx = kotlin.math.cos(time * 0.15).toFloat() * 8f
-        val cz = kotlin.math.sin(time * 0.15).toFloat() * 8f
-        camera?.setLookAt(cx, 6f, cz, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        val cx = kotlin.math.cos(time * 0.15) * 8.0
+        val cz = kotlin.math.sin(time * 0.15) * 8.0
+        camera?.lookAt(cx, 6.0, cz, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
         v.camera = camera
 
         if (r.beginFrame(sc, frameTimeNanos)) {
@@ -138,16 +151,52 @@ class FilamentRenderer(private val context: Context) {
     }
 
     fun destroy() {
-        uiHelper?.detach()
-        boardAsset?.let { assetLoader?.destroyAsset(it) }
-        swapChain?.let { engine?.destroySwapChain(it) }
-        camera?.let { engine?.destroyCamera(it) }
-        renderer?.let { engine?.destroyRenderer(it) }
-        view?.let { engine?.destroyView(it) }
-        scene?.let { engine?.destroyScene(it) }
-        engine?.destroy()
-        engine = null; renderer = null; scene = null; view = null
-        swapChain = null; camera = null; uiHelper = null
         isAvailable = false
+        uiHelper?.detach()
+        uiHelper = null
+
+        resourceLoader?.asyncCancelLoad()
+        resourceLoader?.evictResourceData()
+
+        boardAsset?.let { asset ->
+            scene?.removeEntities(asset.entities)
+            scene?.removeEntities(asset.lightEntities)
+            assetLoader?.destroyAsset(asset)
+        }
+        boardAsset = null
+
+        assetLoader?.destroy()
+        assetLoader = null
+        materialProvider?.destroyMaterials()
+        materialProvider?.destroy()
+        materialProvider = null
+        resourceLoader?.destroy()
+        resourceLoader = null
+
+        swapChain?.let { engine?.destroySwapChain(it) }
+        swapChain = null
+
+        if (cameraEntity != 0) {
+            engine?.destroyCameraComponent(cameraEntity)
+            EntityManager.get().destroy(cameraEntity)
+            cameraEntity = 0
+        }
+        if (sunEntity != 0) {
+            engine?.destroyLightComponent(sunEntity)
+            EntityManager.get().destroy(sunEntity)
+            sunEntity = 0
+        }
+        indirectLight?.let { engine?.destroyIndirectLight(it) }
+        indirectLight = null
+
+        renderer?.let { engine?.destroyRenderer(it) }
+        renderer = null
+        view?.let { engine?.destroyView(it) }
+        view = null
+        scene?.let { engine?.destroyScene(it) }
+        scene = null
+        engine?.destroy()
+        engine = null
+        camera = null
     }
 }
