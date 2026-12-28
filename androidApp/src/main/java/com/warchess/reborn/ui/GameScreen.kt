@@ -42,7 +42,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
         "الصحراء", "الغابة المسحورة", "الأراضي الجليدية", "المقبرة", "السراديب", "الحرم السماوي",
         "ملاذات الأدغال", "المعابد القديمة", "كهف التنين", "حمم البركان", "القلعة المدمرة"
     )
-    var arenaIndex by remember { mutableStateOf(5) }
+    var arenaIndex by remember { mutableStateOf(0) }
     var boardMode by remember { mutableStateOf(BoardDisplayMode.BOTH) }
     val activeFactions = "white_army" to "dark_army"
     val flipped = s.vsAI && s.playerColor == PieceColor.BLACK
