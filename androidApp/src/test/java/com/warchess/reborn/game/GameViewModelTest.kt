@@ -22,6 +22,18 @@ class GameViewModelTest {
     }
 
     @Test
+    fun newGameStartsWithAPlayableStandardChessPosition() {
+        val vm = localGame()
+
+        assertEquals(32, vm.state.board.count { it != null })
+        assertEquals(Color.WHITE, vm.state.turn)
+        assertEquals(20, vm.engine.legalMoves().size)
+        assertEquals(PieceType.PAWN, vm.state.board[8]?.type)
+        assertEquals(PieceType.KING, vm.state.board[4]?.type)
+        assertEquals(PieceType.KING, vm.state.board[60]?.type)
+    }
+
+    @Test
     fun selectingPawnPublishesLegalDestinationSquares() {
         val vm = localGame()
 
