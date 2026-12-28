@@ -162,8 +162,8 @@ class ChessEngine {
 
     private fun genOffset(sq: Int, p: Piece, offs: IntArray, out: MutableList<Move>) {
         val r = sq / 8; val f = sq % 8
-        for (o in offs) {
-            val nr = r + o / 8; val nf = f + o % 8
+        for ((dr, df) in offs) {
+            val nr = r + dr; val nf = f + df
             if (nr !in 0..7 || nf !in 0..7) continue
             val to = nr * 8 + nf
             val occ = board[to]
@@ -174,8 +174,8 @@ class ChessEngine {
 
     private fun genSlide(sq: Int, p: Piece, dirs: IntArray, out: MutableList<Move>) {
         val r0 = sq / 8; val f0 = sq % 8
-        for (d in dirs) {
-            var r = r0 + d / 8; var f = f0 + d % 8
+        for ((dr, df) in dirs) {
+            var r = r0 + dr; var f = f0 + df
             while (r in 0..7 && f in 0..7) {
                 val to = r * 8 + f
                 val occ = board[to]
@@ -184,7 +184,7 @@ class ChessEngine {
                     if (occ.color != p.color) out.add(Move(sq, to, p.type, p.color, occ))
                     break
                 }
-                r += d / 8; f += d % 8
+                r += dr; f += df
             }
         }
     }
@@ -264,7 +264,7 @@ class ChessEngine {
 
     fun isKingInCheck(color: Color): Boolean {
         val ksq = board.indexOfFirst { it?.type == PieceType.KING && it.color == color }
-        return ksq != -1 && isSquareAttacked(ksq, color.opposite())
+        return ksq == -1 || isSquareAttacked(ksq, color.opposite())
     }
 
     private fun isSquareAttacked(sq: Int, by: Color): Boolean {
@@ -277,33 +277,33 @@ class ChessEngine {
                 if (p?.type == PieceType.PAWN && p.color == by) return true
             }
         }
-        for (o in KNIGHT_OFFS) {
-            val nr = r + o / 8; val nf = f + o % 8
+        for ((dr, df) in KNIGHT_OFFS) {
+            val nr = r + dr; val nf = f + df
             if (nr in 0..7 && nf in 0..7) {
                 val p = board[nr * 8 + nf]
                 if (p?.type == PieceType.KNIGHT && p.color == by) return true
             }
         }
-        for (o in KING_OFFS) {
-            val nr = r + o / 8; val nf = f + o % 8
+        for ((dr, df) in KING_OFFS) {
+            val nr = r + dr; val nf = f + df
             if (nr in 0..7 && nf in 0..7) {
                 val p = board[nr * 8 + nf]
                 if (p?.type == PieceType.KING && p.color == by) return true
             }
         }
-        for (d in BISHOP_DIRS) {
-            var nr = r + d / 8; var nf = f + d % 8
+        for ((dr, df) in BISHOP_DIRS) {
+            var nr = r + dr; var nf = f + df
             while (nr in 0..7 && nf in 0..7) {
                 val p = board[nr * 8 + nf]
                 if (p != null) {
                     if (p.color == by && (p.type == PieceType.BISHOP || p.type == PieceType.QUEEN)) return true
                     break
                 }
-                nr += d / 8; nf += d % 8
+                nr += dr; nf += df
             }
         }
-        for (d in ROOK_DIRS) {
-            var nr = r + d / 8; var nf = f + d % 8
+        for ((dr, df) in ROOK_DIRS) {
+            var nr = r + dr; var nf = f + df
             while (nr in 0..7 && nf in 0..7) {
                 val p = board[nr * 8 + nf]
                 if (p != null) {
@@ -329,9 +329,15 @@ class ChessEngine {
     }
 
     companion object {
-        private val KNIGHT_OFFS = intArrayOf(-17, -15, -10, -6, 6, 10, 15, 17)
-        private val KING_OFFS = intArrayOf(-9, -8, -7, -1, 1, 7, 8, 9)
-        private val BISHOP_DIRS = intArrayOf(-9, -7, 7, 9)
-        private val ROOK_DIRS = intArrayOf(-8, -1, 1, 8)
+        private val KNIGHT_OFFS = arrayOf(
+            -2 to -1, -2 to 1, -1 to -2, -1 to 2,
+            1 to -2, 1 to 2, 2 to -1, 2 to 1
+        )
+        private val KING_OFFS = arrayOf(
+            -1 to -1, -1 to 0, -1 to 1, 0 to -1,
+            0 to 1, 1 to -1, 1 to 0, 1 to 1
+        )
+        private val BISHOP_DIRS = arrayOf(-1 to -1, -1 to 1, 1 to -1, 1 to 1)
+        private val ROOK_DIRS = arrayOf(-1 to 0, 0 to -1, 0 to 1, 1 to 0)
     }
 }
