@@ -280,22 +280,21 @@ def main():
 
     # Six complete biome arena variants, each with a distinct palette and landmarks.
     make_biome_arena(out,"desert",(.30,.19,.10),(.78,.59,.32),(.39,.27,.17),(.80,.48,.17))
-    make_biome_arena("enchanted_forest",(.05,.13,.10),(.31,.48,.28),(.10,.23,.17),(.45,.67,.29))
-    make_biome_arena("frozen_wastes",(.12,.20,.29),(.67,.81,.91),(.25,.39,.53),(.47,.80,.96))
-    make_biome_arena("graveyard",(.10,.10,.13),(.40,.39,.39),(.17,.18,.21),(.50,.45,.43))
-    make_biome_arena("catacombs",(.08,.07,.08),(.34,.26,.22),(.14,.12,.13),(.62,.32,.17))
-    make_biome_arena("sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
+    make_biome_arena(out,"enchanted_forest",(.05,.13,.10),(.31,.48,.28),(.10,.23,.17),(.45,.67,.29))
+    make_biome_arena(out,"frozen_wastes",(.12,.20,.29),(.67,.81,.91),(.25,.39,.53),(.47,.80,.96))
+    make_biome_arena(out,"graveyard",(.10,.10,.13),(.40,.39,.39),(.17,.18,.21),(.50,.45,.43))
+    make_biome_arena(out,"catacombs",(.08,.07,.08),(.34,.26,.22),(.14,.12,.13),(.62,.32,.17))
+    make_biome_arena(out,"sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
     # Keep a production-ready default arena asset at the established runtime path.
-    make_biome_arena("sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
     import shutil
     shutil.copyfile(os.path.join(out,"arena_sky_sanctum.glb"),os.path.join(out,"board_arena.glb"))
     # Elemental combat meshes are authored as reusable board-space VFX assets.
     make_combat_effect(out,"fire_blast",(.95,.18,.035),(1.0,.62,.08))
-    make_combat_effect("ice_shield",(.18,.65,.95),(.76,.95,1.0))
-    make_combat_effect("holy_aura",(1.0,.75,.18),(1.0,.94,.62))
-    make_combat_effect("shadow_veil",(.10,.06,.18),(.48,.18,.78))
-    make_combat_effect("target_glow",(.08,.88,.68),(.62,1.0,.88))
-    make_combat_effect("impact_burst",(.95,.40,.08),(1.0,.82,.32))
+    make_combat_effect(out,"ice_shield",(.18,.65,.95),(.76,.95,1.0))
+    make_combat_effect(out,"holy_aura",(1.0,.75,.18),(1.0,.94,.62))
+    make_combat_effect(out,"shadow_veil",(.10,.06,.18),(.48,.18,.78))
+    make_combat_effect(out,"target_glow",(.08,.88,.68),(.62,1.0,.88))
+    make_combat_effect(out,"impact_burst",(.95,.40,.08),(1.0,.82,.32))
 
     # Export twelve reusable, origin-centred models. Android creates one Filament
     # instance per live chess piece, so every figure can move independently.
