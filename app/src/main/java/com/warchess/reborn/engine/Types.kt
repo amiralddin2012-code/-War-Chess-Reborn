@@ -40,7 +40,7 @@ data class Move(
 
     companion object {
         fun parseUci(uci: String, engine: ChessEngine): Move? {
-            if (uci.length < 4) return null
+            if (uci.length != 4 && uci.length != 5) return null
             val files = "abcdefgh"
             val fromFile = files.indexOf(uci[0])
             val fromRank = uci[1] - '1'
@@ -50,9 +50,11 @@ data class Move(
             val from = fromRank * 8 + fromFile
             val to = toRank * 8 + toFile
             val promo = if (uci.length == 5) when (uci[4]) {
-                'q' -> PieceType.QUEEN; 'r' -> PieceType.ROOK
-                'b' -> PieceType.BISHOP; 'n' -> PieceType.KNIGHT
-                else -> null
+                'q' -> PieceType.QUEEN
+                'r' -> PieceType.ROOK
+                'b' -> PieceType.BISHOP
+                'n' -> PieceType.KNIGHT
+                else -> return null
             } else null
             return engine.legalMovesFrom(from).firstOrNull { it.to == to && it.promotion == promo }
         }
