@@ -485,6 +485,57 @@ def make_piece(file,rank,kind,white,faction=None):
                 box(x+side*.19,base+1.39,z-.04,.09,.40,.09,trim)
                 sphere(x+side*.19,base+1.60,z-.04,.08,.09,.08,trim,8,5)
 
+    add_feature_animation_finish(x, base, z, main, trim, dark, kind, faction)
+
+def add_feature_animation_finish(x, base, z, main, trim, dark, kind, faction):
+    """Add expressive, rounded feature-animation character cues to each chess fighter.
+
+    This is original procedural geometry with readable silhouettes, not a copied
+    studio character or a rigged production asset.
+    """
+    mounted = kind == "knight"
+    head_y = base + (1.56 if mounted else 1.285)
+    face_z = z - (0.18 if mounted else 0.17)
+    # Softer, slightly oversized head and rounded shoulder armor.
+    sphere(x, head_y, z-.035, .185 if not mounted else .17, .225 if not mounted else .18, .16, trim, 18, 12)
+    for side in (-1, 1):
+        sphere(x+side*.255, base+.98 if not mounted else base+1.35, z, .155, .155, .16, trim, 14, 9)
+        sphere(x+side*.065, head_y+.005, face_z-.018, .046, .052, .025,
+               (0.96,.91,.78) if faction != "dark_army" else (.10,.055,.045), 12, 8)
+        iris = (.12,.48,.92) if faction == "white_army" else (.95,.20,.035)
+        sphere(x+side*.065, head_y+.005, face_z-.040, .024, .030, .014, iris, 10, 7)
+        sphere(x+side*.065, head_y+.018, face_z-.052, .010, .013, .008, (1,1,1), 8, 5)
+    # Expressive brows and a tiny sculpted nose/mouth line.
+    for side in (-1, 1):
+        box(x+side*.064, head_y+.075, face_z-.01, .095, .022, .025, dark)
+    sphere(x, head_y-.055, face_z-.025, .028, .038, .026, main, 10, 7)
+    box(x, head_y-.125, face_z-.012, .075, .018, .018, dark)
+    if faction == "white_army":
+        # Elven ears, polished hair/helmet crest and a bright heraldic chest badge.
+        for side in (-1, 1):
+            box(x+side*.205, head_y+.015, z-.02, .15, .055, .045, trim)
+            sphere(x+side*.12, head_y+.17, z-.015, .065, .075, .065, dark, 10, 7)
+        sphere(x, base+.86, z-.205, .075, .085, .035, (1.0,.78,.22), 10, 7)
+    elif faction == "dark_army":
+        # Rounded bone brow, cheek plates and horn tips make the undead readable.
+        for side in (-1, 1):
+            sphere(x+side*.115, head_y-.075, face_z-.005, .045, .055, .035, trim, 10, 7)
+            box(x+side*.12, head_y+.18, z-.015, .055, .20, .055, dark)
+        sphere(x, head_y-.16, face_z-.005, .07, .035, .035, trim, 10, 6)
+    # Broad cloth/armor accents break the repeated toy-soldier silhouette.
+    if kind in ("king", "queen"):
+        sphere(x, base+1.58, z+.015, .20, .065, .19, trim, 16, 8)
+    elif kind == "bishop":
+        sphere(x, base+1.42, z+.01, .20, .18, .17, dark, 14, 9)
+        sphere(x, base+1.59, z-.015, .07, .075, .07, trim, 10, 7)
+    elif kind == "rook":
+        box(x, base+1.25, z-.02, .36, .12, .32, trim)
+    elif kind == "pawn":
+        sphere(x, base+1.45, z, .11, .13, .11, trim, 12, 8)
+    # Weapon gems provide a small, readable color focal point.
+    glow = (.25,.78,1.0) if faction == "white_army" else (1.0,.16,.045)
+    sphere(x+.405, base+1.10, z-.075, .045, .055, .035, glow, 10, 7)
+
 def write_glb(path):
     if not VERTS: raise RuntimeError("empty geometry")
     pos=b''.join(struct.pack('<3f',*p) for p in VERTS)
