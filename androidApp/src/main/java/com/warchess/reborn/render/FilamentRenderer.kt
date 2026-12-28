@@ -46,7 +46,6 @@ class FilamentRenderer(private val context: Context) {
             scene = this@FilamentRenderer.scene
             isPostProcessingEnabled = true
             antiAliasing = View.AntiAliasing.FXAA
-            ditherEnabled = true
         }
 
         cameraEntity = EntityManager.get().create()
