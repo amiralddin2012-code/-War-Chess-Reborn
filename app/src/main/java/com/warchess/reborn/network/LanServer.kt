@@ -27,10 +27,10 @@ class LanServer(
     private var acceptJob: Job? = null
     @Volatile private var stopping = false
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 32)
+    private val _events = MutableSharedFlow<String>(replay = 16, extraBufferCapacity = 32)
     val events: SharedFlow<String> = _events
 
-    private val _connected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val _connected = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
     val connected: SharedFlow<Unit> = _connected
 
     private val _closed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
