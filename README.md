@@ -9,7 +9,7 @@ A fantasy-war chess game with a shared Kotlin chess core and a native Android re
 - `iosApp/`: reserved for the second delivery phase; Android remains the active platform until its 3D gameplay is validated.
 - `scripts/`: procedural development assets and ambient audio generation.
 
-During this migration, the original `app/src` tree is retained as a source-compatibility staging area. The Android application module consumes its Android UI/resources while the platform-independent chess engine and AI compile from `core/commonMain`. The legacy tree is not a second Gradle module.
+The Android source tree has been moved into `androidApp/src/main`; shared rules, AI, campaign, puzzle, animation and protocol code live in `core/src/commonMain`. The former `app/` module has been removed from the active project structure.
 
 ## Current Android baseline
 
