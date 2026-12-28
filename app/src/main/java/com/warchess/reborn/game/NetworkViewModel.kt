@@ -38,12 +38,16 @@ class NetworkViewModel : ViewModel() {
     private var discovery: LanDiscovery? = null
     private var server: LanServer? = null
     private var client: LanClient? = null
+    private var discoveryCollectorStarted = false
 
     fun initDiscovery(context: Context) {
         if (discovery == null) discovery = LanDiscovery(context)
-        viewModelScope.launch {
-            discovery?.services?.collectLatest { list ->
-                state = state.copy(services = list)
+        if (!discoveryCollectorStarted) {
+            discoveryCollectorStarted = true
+            viewModelScope.launch {
+                discovery?.services?.collectLatest { list ->
+                    state = state.copy(services = list)
+                }
             }
         }
     }
@@ -51,9 +55,16 @@ class NetworkViewModel : ViewModel() {
     fun hostGame(context: Context, playerName: String) {
         stopAll()
         val d = discovery ?: LanDiscovery(context).also { discovery = it }
+        engine = ChessEngine()
         val srv = LanServer(scope = viewModelScope)
         server = srv
-        state = state.copy(role = NetworkRole.Host, info = "جاري بدء الاستضافة...")
+        state = NetworkUiState(
+            role = NetworkRole.Host,
+            services = d.services.value,
+            board = (0..63).map { engine.pieceAt(it) },
+            turn = engine.turn,
+            info = "جاري بدء الاستضافة..."
+        )
         d.register(playerName, NetworkProtocol.DEFAULT_PORT)
         srv.start()
         viewModelScope.launch {
@@ -68,13 +79,25 @@ class NetworkViewModel : ViewModel() {
         viewModelScope.launch {
             srv.events.collectLatest { line -> handleIncoming(line) }
         }
+        viewModelScope.launch {
+            srv.closed.collectLatest {
+                if (server === srv) state = state.copy(connected = false, info = "انقطع اتصال اللاعب")
+            }
+        }
     }
 
     fun joinGame(service: LanDiscovery.DiscoveredService) {
         stopAll()
+        engine = ChessEngine()
         val cli = LanClient(scope = viewModelScope)
         client = cli
-        state = state.copy(role = NetworkRole.Client, info = "جاري الاتصال بـ ${service.name}...")
+        state = NetworkUiState(
+            role = NetworkRole.Client,
+            services = discovery?.services?.value.orEmpty(),
+            board = (0..63).map { engine.pieceAt(it) },
+            turn = engine.turn,
+            info = "جاري الاتصال بـ ${service.name}..."
+        )
         viewModelScope.launch {
             cli.connected.collectLatest {
                 state = state.copy(connected = true, myColor = Color.BLACK,
@@ -88,6 +111,11 @@ class NetworkViewModel : ViewModel() {
         }
         viewModelScope.launch {
             cli.error.collectLatest { err -> state = state.copy(error = err) }
+        }
+        viewModelScope.launch {
+            cli.closed.collectLatest {
+                if (client === cli) state = state.copy(connected = false, info = "انقطع الاتصال")
+            }
         }
         cli.connect(service.host, service.port)
     }
@@ -106,14 +134,18 @@ class NetworkViewModel : ViewModel() {
         val msg = NetworkProtocol.decode(line) ?: return
         when (msg.type) {
             "HELLO" -> {
-                val theirColor = msg.payload
-                val myColor = if (theirColor == "WHITE") Color.BLACK else Color.WHITE
+                val myColor = when (msg.payload) {
+                    "WHITE" -> Color.BLACK
+                    "BLACK" -> Color.WHITE
+                    else -> return
+                }
                 state = state.copy(myColor = myColor)
             }
             "START" -> {
                 state = state.copy(info = "بدأت المباراة")
             }
             "MOVE" -> {
+                if (!state.connected || engine.turn == state.myColor) return
                 val move = Move.parseUci(msg.payload, engine)
                 if (move != null) {
                     engine.makeMove(move)
@@ -130,7 +162,7 @@ class NetworkViewModel : ViewModel() {
             }
             "DISCONNECT" -> {
                 stopAll()
-                state = state.copy(connected = false, info = "انقطع الاتصال")
+                state = state.copy(info = "انقطع الاتصال")
             }
         }
     }
@@ -138,7 +170,8 @@ class NetworkViewModel : ViewModel() {
     fun tapSquare(sq: Int) {
         if (!state.connected) return
         if (engine.turn != state.myColor) return
-        if (state.status == GameStatus.CHECKMATE || state.status == GameStatus.STALEMATE) return
+        if (state.status in setOf(GameStatus.CHECKMATE, GameStatus.STALEMATE,
+                GameStatus.DRAW_50MOVE, GameStatus.DRAW_INSUFFICIENT)) return
 
         val sel = state.selected
         if (sel == null) {
@@ -181,9 +214,18 @@ class NetworkViewModel : ViewModel() {
     fun stopAll() {
         discovery?.unregister()
         discovery?.stopDiscovery()
-        server?.stop(); client?.stop()
-        server = null; client = null
-        state = state.copy(connected = false, discovering = false)
+        val oldServer = server
+        val oldClient = client
+        server = null
+        client = null
+        oldServer?.stop()
+        oldClient?.stop()
+        engine = ChessEngine()
+        state = NetworkUiState(
+            services = discovery?.services?.value.orEmpty(),
+            board = (0..63).map { engine.pieceAt(it) },
+            turn = engine.turn
+        )
     }
 
     override fun onCleared() { stopAll(); super.onCleared() }
