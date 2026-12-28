@@ -17,18 +17,28 @@ object NetworkProtocol {
     const val DEFAULT_PORT = 45678
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val supportedTypes = setOf(
+        "HELLO", "START", "MOVE", "RESIGN", "CHAT", "DISCONNECT", "PING", "PONG"
+    )
 
-    fun encode(msg: NetMessage): String = json.encodeToString(msg)
-    fun decode(line: String): NetMessage? = try {
-        json.decodeFromString<NetMessage>(line)
-    } catch (e: Exception) { null }
+    fun encode(msg: NetMessage): String = json.encodeToString(msg.copy(version = VERSION))
 
-    // Message factories
+    fun decode(line: String): NetMessage? {
+        if (line.isBlank() || line.length > 4096) return null
+        return try {
+            json.decodeFromString<NetMessage>(line).takeIf {
+                it.version == VERSION && it.type in supportedTypes && it.payload.length <= 2048
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun hello(color: String) = NetMessage("HELLO", color)
     fun start(yourColor: String) = NetMessage("START", yourColor)
     fun move(uci: String) = NetMessage("MOVE", uci)
     fun resign() = NetMessage("RESIGN")
-    fun chat(text: String) = NetMessage("CHAT", text)
+    fun chat(text: String) = NetMessage("CHAT", text.take(2048))
     fun disconnect() = NetMessage("DISCONNECT")
     fun ping() = NetMessage("PING")
     fun pong() = NetMessage("PONG")
