@@ -113,6 +113,22 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
             }
 
             if (compact) {
+                // Put the immediately playable 2D board first on narrow landscape screens.
+                // The 3D SurfaceView follows it, so a delayed/failed Filament surface cannot
+                // make the match appear to contain no board.
+                if (boardMode != BoardDisplayMode.THREE_D) {
+                    BoardPanel(title = "الرقعة المسطحة · 2D") {
+                        ChessBoard2D(
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                            board = s.board,
+                            selected = s.selected,
+                            legalSquares = s.highlights,
+                            lastMove = s.lastMove,
+                            flipped = flipped,
+                            onSquareTap = vm::tapSquare
+                        )
+                    }
+                }
                 if (boardMode != BoardDisplayMode.TWO_D) {
                     BoardPanel(title = "الرقعة ثلاثية الأبعاد · 3D") {
                         FilamentGameView(
@@ -125,19 +141,6 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                             arenaId = arenaIds[arenaIndex],
                             whiteFaction = activeFactions.first,
                             blackFaction = activeFactions.second,
-                            onSquareTap = vm::tapSquare
-                        )
-                    }
-                }
-                if (boardMode != BoardDisplayMode.THREE_D) {
-                    BoardPanel(title = "الرقعة المسطحة · 2D") {
-                        ChessBoard2D(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                            board = s.board,
-                            selected = s.selected,
-                            legalSquares = s.highlights,
-                            lastMove = s.lastMove,
-                            flipped = flipped,
                             onSquareTap = vm::tapSquare
                         )
                     }
