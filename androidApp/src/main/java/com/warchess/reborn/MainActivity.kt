@@ -57,7 +57,8 @@ fun AppRoot() {
     val gameVm: GameViewModel = viewModel()
     val puzzleVm: PuzzleViewModel = viewModel()
     val netVm: NetworkViewModel = viewModel()
-    val appContext = LocalContext.current.applicationContext
+    val currentContext = LocalContext.current
+    val appContext = currentContext.applicationContext
     val sound = remember(appContext) { SoundManager(appContext) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
 
@@ -82,7 +83,7 @@ fun AppRoot() {
 
     BackHandler(enabled = screen !is Screen.Menu) {
         screen = when (screen) {
-            is Screen.Game, is Screen.PuzzleList, Screen.Campaign, Screen.NetworkLobby -> Screen.Menu
+            is Screen.Game, is Screen.PuzzleList, Screen.NewGameSetup, Screen.Campaign, Screen.NetworkLobby -> Screen.Menu
             is Screen.PuzzlePlay -> Screen.PuzzleList
             Screen.NetworkGame -> { netVm.stopAll(); Screen.Menu }
             else -> Screen.Menu
@@ -97,7 +98,7 @@ fun AppRoot() {
             onOptions = { infoDialog = "Options panel reconstruction is next: camera, board visibility, captured pieces, status, gamma, sound and music." },
             onHelp = { infoDialog = "War Chess help: select one of your pieces, then choose a highlighted legal destination. Captures will use the original attack/death presentation." },
             onCredits = { infoDialog = "Original game: Super Empire Interactive. Reborn is an independent reconstruction and does not include proprietary original assets." },
-            onExit = { (appContext as? Activity)?.finish() }
+            onExit = { (currentContext as? Activity)?.finish() }
         )
         Screen.NewGameSetup -> NewGameSetupScreen(
             onStart = { mode, color, difficulty ->
