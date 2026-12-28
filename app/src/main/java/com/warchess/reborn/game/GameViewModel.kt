@@ -4,13 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.warchess.reborn.ai.AIConfig
 import com.warchess.reborn.ai.AIPersonality
 import com.warchess.reborn.ai.ChessAI
 import com.warchess.reborn.engine.*
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class GameUiState(
     val board: List<Piece?> = List(64) { null },
@@ -31,8 +33,10 @@ data class GameUiState(
 class GameViewModel : ViewModel() {
 
     var engine = ChessEngine()
+        private set
     private var ai = ChessAI(engine)
-    private val scope = CoroutineScope(Dispatchers.Default)
+    private var aiJob: Job? = null
+    private var gameGeneration = 0L
 
     var state by mutableStateOf(GameUiState())
         private set
@@ -45,6 +49,7 @@ class GameViewModel : ViewModel() {
         depth: Int,
         playerColor: Color
     ) {
+        cancelAiSearch()
         engine = ChessEngine()
         ai = ChessAI(engine)
         state = GameUiState(
@@ -52,29 +57,34 @@ class GameViewModel : ViewModel() {
             turn = engine.turn,
             vsAI = vsAI,
             aiPersonality = personality,
-            aiDepth = depth,
+            aiDepth = depth.coerceIn(1, 5),
             playerColor = playerColor
         )
         if (vsAI && playerColor == Color.BLACK) aiTurn()
     }
 
     fun loadPosition(fen: String, vsAI: Boolean, playerColor: Color) {
-        engine = ChessEngine()
-        engine.loadFromFen(fen)
+        cancelAiSearch()
+        val nextEngine = ChessEngine()
+        if (!nextEngine.loadFromFen(fen)) {
+            nextEngine.reset()
+        }
+        engine = nextEngine
         ai = ChessAI(engine)
         state = GameUiState(
             board = (0..63).map { engine.pieceAt(it) },
             turn = engine.turn,
             vsAI = vsAI,
             playerColor = playerColor,
-            aiDepth = 2
+            aiDepth = 2,
+            status = engine.status()
         )
+        if (vsAI && engine.turn != playerColor && state.status !in terminalStatuses) aiTurn()
     }
 
     fun tapSquare(sq: Int) {
-        if (state.isThinking) return
+        if (sq !in 0..63 || state.isThinking || state.status in terminalStatuses) return
         if (state.vsAI && state.turn != state.playerColor) return
-        if (state.status == GameStatus.CHECKMATE || state.status == GameStatus.STALEMATE) return
 
         val sel = state.selected
         if (sel == null) {
@@ -103,21 +113,24 @@ class GameViewModel : ViewModel() {
                         selected = sq,
                         highlights = engine.legalMovesFrom(sq).map { it.to }.toSet()
                     )
-                } else state = state.copy(selected = null, highlights = emptySet())
+                } else {
+                    state = state.copy(selected = null, highlights = emptySet())
+                }
             }
         }
     }
 
     fun choosePromotion(type: PieceType) {
         val (from, to) = state.promotionPending ?: return
-        val move = engine.legalMovesFrom(from).first { it.to == to && it.promotion == type }
+        val move = engine.legalMovesFrom(from).firstOrNull { it.to == to && it.promotion == type }
+            ?: return
         state = state.copy(promotionPending = null)
         applyMove(move)
     }
 
     private fun applyMove(move: Move) {
         engine.makeMove(move)
-        val st = engine.status()
+        val nextStatus = engine.status()
         val wasCapture = move.captured != null
         state = state.copy(
             board = (0..63).map { engine.pieceAt(it) },
@@ -125,57 +138,95 @@ class GameViewModel : ViewModel() {
             selected = null,
             highlights = emptySet(),
             lastMove = move.from to move.to,
-            status = st,
+            status = nextStatus,
+            promotionPending = null,
             moveHistory = state.moveHistory + move.uci()
         )
-        when {
-            st == GameStatus.CHECKMATE -> sound?.invoke(if (engine.turn == state.playerColor) "lose" else "win")
-            st == GameStatus.CHECK -> sound?.invoke("check")
-            wasCapture -> sound?.invoke("capture")
-            else -> sound?.invoke("move")
+        playMoveSound(nextStatus, wasCapture)
+        if (state.vsAI && engine.turn != state.playerColor && nextStatus !in terminalStatuses) {
+            aiTurn()
         }
-        if (state.vsAI && engine.turn != state.playerColor &&
-            st != GameStatus.CHECKMATE && st != GameStatus.STALEMATE) aiTurn()
     }
 
     private fun aiTurn() {
+        if (state.status in terminalStatuses || state.isThinking) return
+        val searchedEngine = engine
+        val searchedAi = ai
+        val generation = gameGeneration
+        val config = AIConfig(state.aiDepth, state.aiPersonality)
         state = state.copy(isThinking = true)
-        scope.launch {
-            val cfg = AIConfig(state.aiDepth, state.aiPersonality)
-            val move = ai.findBestMove(cfg)
-            if (move != null) {
-                engine.makeMove(move)
-                val st = engine.status()
-                state = state.copy(
-                    board = (0..63).map { engine.pieceAt(it) },
-                    turn = engine.turn,
-                    lastMove = move.from to move.to,
-                    status = st,
-                    isThinking = false,
-                    moveHistory = state.moveHistory + move.uci()
-                )
-                when {
-                    st == GameStatus.CHECKMATE -> sound?.invoke(if (engine.turn == state.playerColor) "lose" else "win")
-                    st == GameStatus.CHECK -> sound?.invoke("check")
-                    move.captured != null -> sound?.invoke("capture")
-                    else -> sound?.invoke("move")
-                }
-            } else state = state.copy(isThinking = false)
+
+        aiJob = viewModelScope.launch {
+            val move = withContext(Dispatchers.Default) {
+                searchedAi.findBestMove(config)
+            }
+            if (generation != gameGeneration || searchedEngine !== engine) return@launch
+
+            if (move == null) {
+                val nextStatus = searchedEngine.status()
+                state = state.copy(status = nextStatus, isThinking = false)
+                return@launch
+            }
+
+            searchedEngine.makeMove(move)
+            val nextStatus = searchedEngine.status()
+            state = state.copy(
+                board = (0..63).map { searchedEngine.pieceAt(it) },
+                turn = searchedEngine.turn,
+                lastMove = move.from to move.to,
+                status = nextStatus,
+                isThinking = false,
+                moveHistory = state.moveHistory + move.uci()
+            )
+            playMoveSound(nextStatus, move.captured != null)
+        }
+    }
+
+    private fun playMoveSound(status: GameStatus, wasCapture: Boolean) {
+        when {
+            status == GameStatus.CHECKMATE -> sound?.invoke(
+                if (engine.turn == state.playerColor) "lose" else "win"
+            )
+            status == GameStatus.CHECK -> sound?.invoke("check")
+            wasCapture -> sound?.invoke("capture")
+            else -> sound?.invoke("move")
         }
     }
 
     fun undo() {
         if (state.isThinking) return
-        if (engine.undoLastMove()) {
-            if (state.vsAI) engine.undoLastMove()
-            state = state.copy(
-                board = (0..63).map { engine.pieceAt(it) },
-                turn = engine.turn,
-                selected = null,
-                highlights = emptySet(),
-                lastMove = null,
-                status = engine.status()
-            )
-        }
+        cancelAiSearch()
+        if (!engine.undoLastMove()) return
+        if (state.vsAI) engine.undoLastMove()
+        state = state.copy(
+            board = (0..63).map { engine.pieceAt(it) },
+            turn = engine.turn,
+            selected = null,
+            highlights = emptySet(),
+            lastMove = null,
+            promotionPending = null,
+            status = engine.status()
+        )
+    }
+
+    private fun cancelAiSearch() {
+        gameGeneration++
+        aiJob?.cancel()
+        aiJob = null
+    }
+
+    override fun onCleared() {
+        cancelAiSearch()
+        sound = null
+        super.onCleared()
+    }
+
+    private companion object {
+        val terminalStatuses = setOf(
+            GameStatus.CHECKMATE,
+            GameStatus.STALEMATE,
+            GameStatus.DRAW_50MOVE,
+            GameStatus.DRAW_INSUFFICIENT
+        )
     }
 }
