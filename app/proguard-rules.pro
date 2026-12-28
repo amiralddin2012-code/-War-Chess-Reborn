@@ -1,8 +1,0 @@
--keepattributes *Annotation*, InnerClasses
--keep class com.warchess.reborn.engine.** { *; }
--keep class com.warchess.reborn.campaign.** { *; }
--keep class com.warchess.reborn.puzzles.** { *; }
--keep class com.warchess.reborn.network.** { *; }
--keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
--keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
--keep class com.google.android.filament.** { *; }
