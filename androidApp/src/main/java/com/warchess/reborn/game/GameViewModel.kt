@@ -200,7 +200,8 @@ class GameViewModel : ViewModel() {
         if (state.isThinking) return
         cancelAiSearch()
         if (!engine.undoLastMove()) return
-        if (state.vsAI) engine.undoLastMove()
+        var undoneMoves = 1
+        if (state.vsAI && engine.undoLastMove()) undoneMoves++
         state = state.copy(
             board = (0..63).map { engine.pieceAt(it) },
             turn = engine.turn,
@@ -208,7 +209,8 @@ class GameViewModel : ViewModel() {
             highlights = emptySet(),
             lastMove = null,
             promotionPending = null,
-            status = engine.status()
+            status = engine.status(),
+            moveHistory = state.moveHistory.dropLast(undoneMoves.coerceAtMost(state.moveHistory.size))
         )
     }
 
