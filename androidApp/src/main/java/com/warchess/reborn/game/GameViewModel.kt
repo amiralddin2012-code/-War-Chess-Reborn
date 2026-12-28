@@ -12,6 +12,7 @@ import com.warchess.reborn.engine.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 data class GameUiState(
@@ -24,6 +25,7 @@ data class GameUiState(
     val isThinking: Boolean = false,
     val playerColor: Color = Color.WHITE,
     val vsAI: Boolean = true,
+    val autoBattle: Boolean = false,
     val aiPersonality: AIPersonality = AIPersonality.TACTICAL,
     val aiDepth: Int = 2,
     val moveHistory: List<String> = emptyList(),
@@ -47,7 +49,8 @@ class GameViewModel : ViewModel() {
         vsAI: Boolean,
         personality: AIPersonality,
         depth: Int,
-        playerColor: Color
+        playerColor: Color,
+        autoBattle: Boolean = false
     ) {
         cancelAiSearch()
         engine = ChessEngine()
@@ -56,11 +59,12 @@ class GameViewModel : ViewModel() {
             board = (0..63).map { engine.pieceAt(it) },
             turn = engine.turn,
             vsAI = vsAI,
+            autoBattle = autoBattle,
             aiPersonality = personality,
             aiDepth = depth.coerceIn(1, 5),
             playerColor = playerColor
         )
-        if (vsAI && playerColor == Color.BLACK) aiTurn()
+        if (autoBattle || (vsAI && playerColor == Color.BLACK)) aiTurn()
     }
 
     fun loadPosition(fen: String, vsAI: Boolean, playerColor: Color) {
@@ -84,7 +88,7 @@ class GameViewModel : ViewModel() {
 
     fun tapSquare(sq: Int) {
         if (sq !in 0..63 || state.isThinking || state.status in terminalStatuses) return
-        if (state.vsAI && state.turn != state.playerColor) return
+        if (state.autoBattle || (state.vsAI && state.turn != state.playerColor)) return
 
         val sel = state.selected
         if (sel == null) {
@@ -143,7 +147,7 @@ class GameViewModel : ViewModel() {
             moveHistory = state.moveHistory + move.uci()
         )
         playMoveSound(nextStatus, wasCapture)
-        if (state.vsAI && engine.turn != state.playerColor && nextStatus !in terminalStatuses) {
+        if ((state.autoBattle || (state.vsAI && engine.turn != state.playerColor)) && nextStatus !in terminalStatuses) {
             aiTurn()
         }
     }
@@ -182,6 +186,10 @@ class GameViewModel : ViewModel() {
                 moveHistory = state.moveHistory + move.uci()
             )
             playMoveSound(nextStatus, move.captured != null)
+            if (state.autoBattle && nextStatus !in terminalStatuses) {
+                delay(700)
+                if (generation == gameGeneration && searchedEngine === engine) aiTurn()
+            }
         }
     }
 
