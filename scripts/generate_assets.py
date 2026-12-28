@@ -76,6 +76,27 @@ FACTIONS = {
     "infernal": ((0.25,0.035,0.035),(0.95,0.24,0.07),(0.08,0.01,0.015)),
 }
 
+def add_warrior_armor(x, base, z, main, trim, dark, kind):
+    """Layered miniature armor details that read clearly at board-camera distance."""
+    sphere(x,base+.69,z-.035,.205,.245,.155,main,16,10)
+    sphere(x,base+.72,z-.175,.145,.19,.055,trim,14,8)
+    for side in (-1,1):
+        sphere(x+side*.225,base+.86,z,.135,.115,.145,trim,12,8)
+        cylinder(x+side*.225,base+.79,z,.105,.105,.09,dark,10)
+    sphere(x,base+1.015,z,.145,.17,.135,dark,14,9)
+    box(x,base+1.035,z-.125,.20,.055,.035,trim)
+    for side in (-1,1):
+        sphere(x+side*.115,base+.69,z-.213,.025,.025,.022,dark,8,5)
+        box(x+side*.105,base+.49,z-.015,.075,.105,.12,trim)
+    box(x-.31,base+.69,z-.02,.105,.34,.22,main)
+    box(x-.31,base+.69,z-.142,.075,.25,.025,trim)
+    box(x+.31,base+.88,z-.015,.055,.46,.055,trim)
+    box(x+.31,base+1.13,z-.015,.10,.10,.075,trim)
+    box(x+.31,base+.64,z-.015,.13,.06,.10,dark)
+    box(x,base+.60,z+.17,.31,.30,.10,dark)
+    for side in (-1,1):
+        box(x+side*.13,base+.56,z+.225,.10,.24,.055,main)
+
 def make_piece(file,rank,kind,white,faction=None):
     x=file-3.5; z=rank-3.5; base=0.16
     if faction is not None:
@@ -118,6 +139,8 @@ def make_piece(file,rank,kind,white,faction=None):
         cylinder(x,base+1.30,z,.27,.23,.12,trim)
         box(x,base+1.53,z,.09,.38,.09,trim)
         box(x,base+1.53,z,.34,.09,.09,trim)
+
+    add_warrior_armor(x,base,z,main,trim,dark,kind)
 
     if faction is not None:
         # Distinct faction silhouettes and readable ornaments at board scale.
@@ -193,6 +216,13 @@ def write_glb(path):
     print(f"Generated {path}: {total} bytes, {len(VERTS)} vertices")
 
 
+def dark_stone(name):
+    return {
+        "desert":(.18,.105,.055), "enchanted_forest":(.035,.09,.065),
+        "frozen_wastes":(.055,.105,.17), "graveyard":(.055,.055,.07),
+        "catacombs":(.045,.035,.03), "sky_sanctum":(.09,.10,.16)
+    }.get(name,(.08,.08,.09))
+
 def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
     global VERTS,NORMALS,COLORS,INDICES
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
@@ -205,6 +235,20 @@ def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
     for sign in (-1,1):
         box(0,.36,sign*4.18,8.55,.22,.18,accent)
         box(sign*4.18,.36,0,.18,.22,8.55,accent)
+    # Cinematic layered plinth, retaining walls and monumental corner pylons.
+    box(0,-.22,0,9.35,.16,9.35,dark_stone(name))
+    for sign in (-1,1):
+        box(0,.43,sign*4.48,8.95,.16,.22,accent)
+        box(sign*4.48,.43,0,.22,.16,8.95,accent)
+        for pos in (-3.75,3.75):
+            px=sign*4.72
+            cylinder(px,.83,pos,.20,.15,1.05,accent,12)
+            cylinder(px,1.38,pos,.29,.23,.16,tile_b,12)
+            if name in ("frozen_wastes","sky_sanctum"):
+                sphere(px,1.67,pos,.16,.34,.16,tile_a,10,8)
+            else:
+                box(px,1.65,pos,.12,.40,.12,tile_a)
+            cylinder(px,.36,pos,.28,.22,.12,dark_stone(name),12)
     # Biome landmarks frame the battlefield without obstructing the 8x8 board.
     for sign in (-1,1):
         for pos in (-3.65,3.65):
@@ -224,6 +268,39 @@ def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
             else:
                 cylinder(px,.72,pos,.20,.12,1.15,accent,8)
                 sphere(px,1.42,pos,.22,.24,.22,tile_a,10,6)
+    # Biome-specific silhouettes enrich the horizon without blocking the 8x8 board.
+    for side in (-1,1):
+        for lane in (-1,1):
+            px=side*5.02
+            pz=lane*1.95
+            if name=="enchanted_forest":
+                cylinder(px,.92,pz,.20,.13,1.55,dark_stone(name),10)
+                sphere(px,1.92,pz,.66,.55,.66,accent,12,8)
+                sphere(px-.30,1.70,pz-.18,.36,.34,.36,tile_a,10,7)
+            elif name=="desert":
+                box(px,.78,pz,.28,1.55,.28,accent)
+                sphere(px,1.65,pz,.34,.20,.34,tile_a,12,7)
+                box(px+.22,.54,pz,.32,.16,.30,dark_stone(name))
+            elif name=="frozen_wastes":
+                for shard in (-1,0,1):
+                    box(px+shard*.16,1.05+abs(shard)*.18,pz,.10,.95+abs(shard)*.25,.12,tile_a)
+                sphere(px,1.60,pz,.24,.22,.24,accent,10,7)
+            elif name=="graveyard":
+                box(px,.74,pz,.48,.92,.16,accent)
+                sphere(px,.99,pz,.25,.18,.12,tile_a,10,6)
+                box(px,.82,pz-.10,.09,.44,.05,tile_b)
+            elif name=="catacombs":
+                box(px,.92,pz,.22,1.72,.24,accent)
+                box(px,.98,pz-.18,.58,.18,.12,tile_b)
+                sphere(px,1.45,pz,.18,.18,.18,tile_a,10,6)
+            else:
+                cylinder(px,.95,pz,.20,.12,1.85,accent,8)
+                sphere(px,1.98,pz,.22,.28,.22,tile_a,12,8)
+                box(px,.44,pz,.48,.12,.48,dark_stone(name))
+    for sign in (-1,1):
+        for pos in (-2.6,0.0,2.6):
+            sphere(sign*4.42,.51,pos,.075,.075,.075,tile_a,8,5)
+            box(sign*4.34,.40,pos,.22,.18,.34,dark_stone(name))
     write_glb(os.path.join(out,"arena_"+name+".glb"))
 
 def make_combat_effect(out, name, color, secondary):
