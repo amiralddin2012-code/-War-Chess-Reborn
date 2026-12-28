@@ -46,11 +46,17 @@ class FilamentRenderer(private val context: Context) {
         val toRank: Float,
         val startedAtNanos: Long
     )
+    private data class ImpactAnimation(
+        val instance: FilamentInstance,
+        val square: Int,
+        val startedAtNanos: Long
+    )
     private val pieceMoveAnimations = mutableListOf<PieceMoveAnimation>()
+    private val activeImpactInstances = mutableListOf<ImpactAnimation>()
     private val highlightAssets = linkedMapOf<String, FilamentAsset>()
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activeHighlightInstances = mutableListOf<FilamentInstance>()
-    private val activeImpactInstances = mutableListOf<Pair<FilamentInstance, Int>>()
+
     private var lastBoardSnapshot: List<Piece?>? = null
     private var lastFactionSnapshot: Pair<String, String>? = null
     private var currentArena: String = "board_arena"
@@ -119,7 +125,8 @@ class FilamentRenderer(private val context: Context) {
     fun updateBoard(
         board: List<Piece?>,
         whiteFaction: String = "white_army",
-        blackFaction: String = "dark_army"
+        blackFaction: String = "dark_army",
+        lastMove: Pair<Int, Int>? = null
     ) {
         val factionSnapshot = whiteFaction to blackFaction
         if (!isAvailable || (lastBoardSnapshot == board && lastFactionSnapshot == factionSnapshot)) return
@@ -149,14 +156,23 @@ class FilamentRenderer(private val context: Context) {
             val usedForKey = usedInstances.getOrPut(key) { mutableSetOf() }
 
             // Reuse the same miniature when its faction/role survives the move, then animate it.
+            val previousPieceMatches: (Int) -> Boolean = { old ->
+                old in 0..63 &&
+                    old !in claimedPreviousSquares &&
+                    previousBoard?.get(old)?.let { it.color == piece.color && it.type == piece.type } == true &&
+                    previousInstances.containsKey(old)
+            }
+            // Prefer the engine-reported origin for the piece that made the move.
+            // This avoids confusing identical pawns when several are close together.
+            val preferredOrigin = if (square == lastMove?.second && previousFactions == factionSnapshot &&
+                previousPieceMatches(lastMove.first)
+            ) lastMove.first else null
             val oldSquare = if (previousFactions == factionSnapshot && previousBoard != null) {
-                previousBoard.indices
-                    .filter { old ->
-                        old !in claimedPreviousSquares &&
-                            previousBoard[old]?.let { it.color == piece.color && it.type == piece.type } == true &&
-                            previousInstances.containsKey(old)
+                preferredOrigin ?: previousBoard.indices
+                    .filter(previousPieceMatches)
+                    .minByOrNull { old ->
+                        kotlin.math.abs(old % 8 - square % 8) + kotlin.math.abs(old / 8 - square / 8)
                     }
-                    .minByOrNull { old -> kotlin.math.abs(old % 8 - square % 8) + kotlin.math.abs(old / 8 - square / 8) }
             } else null
             val reused = oldSquare?.let { previousInstances[it] }
             val instance = reused ?: pool.firstOrNull { it !in usedForKey }
@@ -211,18 +227,21 @@ class FilamentRenderer(private val context: Context) {
     fun updateHighlights(selected: Int?, legalSquares: Set<Int>, lastMove: Pair<Int, Int>?) {
         val snapshot = Triple(selected, legalSquares.toSet(), lastMove)
         if (!isAvailable || lastHighlightSnapshot == snapshot) return
+        val previousSnapshot = lastHighlightSnapshot
         val e = engine ?: return
         val s = scene ?: return
         val loader = assetLoader ?: return
         lastHighlightSnapshot = snapshot
         activeHighlightInstances.forEach { s.removeEntities(it.entities) }
         activeHighlightInstances.clear()
-        activeImpactInstances.clear()
         val requests = mutableListOf<Pair<String, Int>>()
         lastMove?.let {
             requests += "highlight_last" to it.first
             requests += "highlight_last" to it.second
-            requests += "effect_impact_burst" to it.second
+            // Spawn a one-shot landing burst only when a new engine move arrives.
+            if (previousSnapshot?.third != lastMove) {
+                requests += "effect_impact_burst" to it.second
+            }
         }
         selected?.let { requests += "highlight_selected" to it }
         legalSquares.forEach { requests += "highlight_legal" to it }
@@ -239,8 +258,11 @@ class FilamentRenderer(private val context: Context) {
             android.opengl.Matrix.translateM(transform, 0, square % 8 - 3.5f, HIGHLIGHT_BOARD_HEIGHT, square / 8 - 3.5f)
             e.transformManager.setTransform(e.transformManager.getInstance(instance.root), transform)
             s.addEntities(instance.entities)
-            activeHighlightInstances += instance
-            if (key == "effect_impact_burst") activeImpactInstances += instance to square
+            if (key == "effect_impact_burst") {
+                activeImpactInstances += ImpactAnimation(instance, square, System.nanoTime())
+            } else {
+                activeHighlightInstances += instance
+            }
         }
     }
 
@@ -334,19 +356,33 @@ class FilamentRenderer(private val context: Context) {
             }
         }
         if (activeImpactInstances.isNotEmpty()) {
-            val pulse = 0.82f + 0.18f * sin(frameTimeNanos / 1_000_000_000.0 * 6.0).toFloat()
             val e = engine
-            activeImpactInstances.forEach { (instance, square) ->
+            val s = scene
+            val iterator = activeImpactInstances.iterator()
+            while (iterator.hasNext()) {
+                val animation = iterator.next()
+                val raw = ((frameTimeNanos - animation.startedAtNanos).toFloat() /
+                    IMPACT_DURATION_NANOS).coerceIn(0f, 1f)
+                val eased = raw * raw * (3f - 2f * raw)
+                val scale = 0.28f + eased * 1.55f
+                val lift = sin(raw * Math.PI).toFloat() * 0.16f
                 val transform = FloatArray(16)
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(
-                    transform, 0, square % 8 - 3.5f, HIGHLIGHT_BOARD_HEIGHT, square / 8 - 3.5f
+                    transform, 0,
+                    animation.square % 8 - 3.5f,
+                    HIGHLIGHT_BOARD_HEIGHT + lift,
+                    animation.square / 8 - 3.5f
                 )
-                android.opengl.Matrix.scaleM(transform, 0, pulse, pulse, pulse)
+                android.opengl.Matrix.scaleM(transform, 0, scale, scale, scale)
                 e?.let { filamentEngine ->
                     filamentEngine.transformManager.setTransform(
-                        filamentEngine.transformManager.getInstance(instance.root), transform
+                        filamentEngine.transformManager.getInstance(animation.instance.root), transform
                     )
+                }
+                if (raw >= 1f) {
+                    s?.removeEntities(animation.instance.entities)
+                    iterator.remove()
                 }
             }
         }
@@ -376,6 +412,7 @@ class FilamentRenderer(private val context: Context) {
         resourceLoader?.evictResourceData()
         activeHighlightInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
         activeHighlightInstances.clear()
+        activeImpactInstances.forEach { animation -> scene?.removeEntities(animation.instance.entities) }
         activeImpactInstances.clear()
         lastHighlightSnapshot = null
         lastBoardSnapshot = null
@@ -430,5 +467,5 @@ class FilamentRenderer(private val context: Context) {
         cameraController = null
     }
 
-    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.28f; private const val PIECE_MOVE_DURATION_NANOS = 320_000_000f; private const val PIECE_MOVE_LIFT = 0.42f }
+    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.28f; private const val PIECE_MOVE_DURATION_NANOS = 420_000_000f; private const val PIECE_MOVE_LIFT = 0.52f; private const val IMPACT_DURATION_NANOS = 620_000_000f }
 }
