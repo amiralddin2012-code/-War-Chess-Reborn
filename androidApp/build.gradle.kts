@@ -31,11 +31,6 @@ android {
         getByName("main") {
             manifest.srcFile("src/main/AndroidManifest.xml")
             java.srcDirs("src/main/java")
-            java.exclude("com/warchess/reborn/engine/**")
-            java.exclude("com/warchess/reborn/ai/**")
-            java.exclude("com/warchess/reborn/puzzles/**")
-            java.exclude("com/warchess/reborn/campaign/**")
-            java.exclude("com/warchess/reborn/network/NetworkProtocol.kt")
             res.srcDirs("src/main/res")
             assets.srcDirs("src/main/assets")
         }
