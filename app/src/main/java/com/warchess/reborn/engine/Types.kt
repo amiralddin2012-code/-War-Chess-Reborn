@@ -68,6 +68,6 @@ internal data class BoardSnapshot(
     val fullMoveNumber: Int
 )
 
-data class UndoInfo(val snapshot: BoardSnapshot, val move: Move)
+internal data class UndoInfo(val snapshot: BoardSnapshot, val move: Move)
 
 enum class GameStatus { ONGOING, CHECK, CHECKMATE, STALEMATE, DRAW_50MOVE, DRAW_INSUFFICIENT }
