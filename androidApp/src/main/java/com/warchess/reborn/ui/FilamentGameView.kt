@@ -26,6 +26,9 @@ fun FilamentGameView(
     selected: Int?,
     legalSquares: Set<Int>,
     lastMove: Pair<Int, Int>?,
+    arenaId: String = "sky_sanctum",
+    whiteFaction: String = "celestial",
+    blackFaction: String = "infernal",
     onSquareTap: (Int) -> Unit
 ) {
     val context = LocalContext.current
@@ -61,13 +64,15 @@ fun FilamentGameView(
                 }
                 renderer.setCameraController(controller)
                 renderer.initialize(this)
-                renderer.updateBoard(board)
+                renderer.setArena(arenaId)
+                renderer.updateBoard(board, whiteFaction, blackFaction)
                 renderer.updateHighlights(selected, legalSquares, lastMove)
             }
         },
         update = {
             controller.setFlipped(flipped)
-            renderer.updateBoard(board)
+            renderer.setArena(arenaId)
+            renderer.updateBoard(board, whiteFaction, blackFaction)
             renderer.updateHighlights(selected, legalSquares, lastMove)
         }
     )
