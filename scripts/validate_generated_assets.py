@@ -6,9 +6,24 @@ import struct
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "androidApp", "src", "main", "assets", "models")
-FILES = ("board_arena.glb", "pieces.glb") + tuple(
+FILES = (
+    "board_arena.glb", "pieces.glb",
+    "arena_desert.glb", "arena_enchanted_forest.glb",
+    "arena_frozen_wastes.glb", "arena_graveyard.glb",
+    "arena_catacombs.glb", "arena_sky_sanctum.glb",
+    "effect_fire_blast.glb", "effect_ice_shield.glb",
+    "effect_holy_aura.glb", "effect_shadow_veil.glb",
+    "effect_target_glow.glb", "effect_impact_burst.glb",
+) + tuple(
     f"piece_{side}_{kind}.glb"
     for side in ("white", "black")
+    for kind in ("pawn", "rook", "knight", "bishop", "queen", "king")
+) + tuple(
+    f"faction_{faction}_{kind}.glb"
+    for faction in (
+        "celestial", "emerald", "frostborn", "royal", "stormweaver",
+        "bone", "crimson", "shadow", "plague", "infernal"
+    )
     for kind in ("pawn", "rook", "knight", "bishop", "queen", "king")
 ) + ("highlight_selected.glb", "highlight_legal.glb", "highlight_last.glb")
 
