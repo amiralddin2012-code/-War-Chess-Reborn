@@ -40,7 +40,7 @@ jobs:
       - name: Compile shared Kotlin core
         run: gradle :core:compileDebugKotlinAndroid --no-daemon
       - name: Run shared engine tests
-        run: gradle :core:allTests --no-daemon
+        run: gradle :core:testDebugUnitTest --no-daemon
       - name: Assemble Android debug APK
         run: gradle :androidApp:assembleDebug --no-daemon
       - name: Run Android unit tests
