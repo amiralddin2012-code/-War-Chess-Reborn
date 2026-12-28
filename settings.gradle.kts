@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "WarChessReborn"
-include(":app")
+include(":core", ":androidApp")
