@@ -10,7 +10,7 @@ FILES = ("board_arena.glb", "pieces.glb") + tuple(
     f"piece_{side}_{kind}.glb"
     for side in ("white", "black")
     for kind in ("pawn", "rook", "knight", "bishop", "queen", "king")
-)
+) + ("highlight_selected.glb", "highlight_legal.glb", "highlight_last.glb")
 
 
 def validate(path):
