@@ -69,6 +69,9 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                         modifier = Modifier.fillMaxSize(),
                         flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
                         board = s.board,
+                        selected = s.selected,
+                        legalSquares = s.highlights,
+                        lastMove = s.lastMove,
                         onSquareTap = vm::tapSquare
                     )
                 }
@@ -99,6 +102,9 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                         modifier = Modifier.fillMaxSize(),
                         flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
                         board = s.board,
+                        selected = s.selected,
+                        legalSquares = s.highlights,
+                        lastMove = s.lastMove,
                         onSquareTap = vm::tapSquare
                     )
                 }
