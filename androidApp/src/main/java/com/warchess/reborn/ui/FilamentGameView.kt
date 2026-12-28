@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import com.warchess.reborn.R
 import com.warchess.reborn.render.CameraController
 import com.warchess.reborn.render.FilamentRenderer
 
