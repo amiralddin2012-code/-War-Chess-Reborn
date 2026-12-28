@@ -87,7 +87,7 @@ fun FilamentGameView(
         }
     )
     Row(
-        modifier = Modifier.align(Alignment.TopCenter)
+        modifier = Modifier.align(Alignment.TopLeft)
             .padding(6.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xCC17120F))
@@ -96,16 +96,16 @@ fun FilamentGameView(
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         TextButton(onClick = controller::setCinematicView) {
-            Text("سينمائي", color = Color(0xFFE8C77E))
+            Text("سينمائي", color = Color(0xFFE8C77E), fontSize = 10.sp)
         }
         TextButton(onClick = controller::setTacticalView) {
-            Text("تكتيكي", color = Color.White)
+            Text("تكتيكي", color = Color.White, fontSize = 10.sp)
         }
         TextButton(onClick = controller::rotateQuarterTurn) {
-            Text("دوران 90°", color = Color.White)
+            Text("دوران 90°", color = Color.White, fontSize = 10.sp)
         }
         TextButton(onClick = controller::resetView) {
-            Text("إعادة", color = Color(0xFFE8C77E))
+            Text("إعادة", color = Color(0xFFE8C77E), fontSize = 10.sp)
         }
     }
     }
