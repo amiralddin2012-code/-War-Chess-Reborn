@@ -68,6 +68,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     FilamentGameView(
                         modifier = Modifier.fillMaxSize(),
                         flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
+                        board = s.board,
                         onSquareTap = vm::tapSquare
                     )
                 }
@@ -97,6 +98,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     FilamentGameView(
                         modifier = Modifier.fillMaxSize(),
                         flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
+                        board = s.board,
                         onSquareTap = vm::tapSquare
                     )
                 }
