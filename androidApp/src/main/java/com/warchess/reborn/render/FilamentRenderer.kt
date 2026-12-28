@@ -149,6 +149,7 @@ class FilamentRenderer(private val context: Context) {
         lastMove?.let {
             requests += "highlight_last" to it.first
             requests += "highlight_last" to it.second
+            requests += "effect_impact_burst" to it.second
         }
         selected?.let { requests += "highlight_selected" to it }
         legalSquares.forEach { requests += "highlight_legal" to it }
