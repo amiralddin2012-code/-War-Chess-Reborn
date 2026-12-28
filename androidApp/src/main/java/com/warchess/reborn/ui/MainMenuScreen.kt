@@ -37,19 +37,19 @@ fun MainMenuScreen(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("WAR CHESS", color = Color(0xFFE7C27A), fontSize = 42.sp, fontWeight = FontWeight.Black)
-            Text("Fantasy Chess", color = Color(0xFFD8C6A2), fontSize = 16.sp, fontWeight = FontWeight.Light)
+            Text("WAR CHESS REBORN", color = Color(0xFFE7C27A), fontSize = 42.sp, fontWeight = FontWeight.Black)
+            Text("شطرنج الحروب الخيالي", color = Color(0xFFD8C6A2), fontSize = 16.sp, fontWeight = FontWeight.Light)
             Spacer(Modifier.height(24.dp))
-            OriginalMenuButton("ابدأ اللعب فوراً · QUICK PLAY", onQuickPlay)
-            OriginalMenuButton("New Game", onNewGame)
-            OriginalMenuButton("Load Game", onLoadGame)
-            OriginalMenuButton("Network Game", onNetworkGame)
-            OriginalMenuButton("Options", onOptions)
-            OriginalMenuButton("Help", onHelp)
-            OriginalMenuButton("Credits", onCredits)
-            OriginalMenuButton("Exit", onExit)
+            OriginalMenuButton("ابدأ اللعب الآن", onQuickPlay)
+            OriginalMenuButton("لعبة جديدة", onNewGame)
+            OriginalMenuButton("تحميل لعبة محفوظة", onLoadGame)
+            OriginalMenuButton("اللعب عبر الشبكة المحلية", onNetworkGame)
+            OriginalMenuButton("الإعدادات", onOptions)
+            OriginalMenuButton("المساعدة", onHelp)
+            OriginalMenuButton("حول اللعبة", onCredits)
+            OriginalMenuButton("خروج", onExit)
             Spacer(Modifier.height(20.dp))
-            Text("War Chess Reborn · Android reconstruction", color = Color.White.copy(alpha = 0.48f), fontSize = 10.sp)
+            Text("War Chess Reborn · إصدار أندرويد", color = Color.White.copy(alpha = 0.48f), fontSize = 10.sp)
         }
     }
 }
