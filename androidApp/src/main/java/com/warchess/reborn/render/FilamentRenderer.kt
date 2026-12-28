@@ -118,8 +118,8 @@ class FilamentRenderer(private val context: Context) {
     /** Synchronizes independent Filament instances with the authoritative chess-engine board. */
     fun updateBoard(
         board: List<Piece?>,
-        whiteFaction: String = "celestial",
-        blackFaction: String = "infernal"
+        whiteFaction: String = "white_army",
+        blackFaction: String = "dark_army"
     ) {
         val factionSnapshot = whiteFaction to blackFaction
         if (!isAvailable || (lastBoardSnapshot == board && lastFactionSnapshot == factionSnapshot)) return
