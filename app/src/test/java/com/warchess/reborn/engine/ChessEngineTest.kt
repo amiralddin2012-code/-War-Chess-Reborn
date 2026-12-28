@@ -23,10 +23,8 @@ class ChessEngineTest {
     fun bishopSlidesAlongAllFourDiagonals() {
         val engine = ChessEngine()
         assertTrue(engine.loadFromFen("7k/8/8/8/8/8/8/2B1K3 w - - 0 1"))
-        assertEquals(
-            setOf(9, 16, 11, 20, 29, 38, 47),
-            engine.legalMovesFrom(2).map { it.to }.toSet()
-        )
+        val actual = engine.legalMovesFrom(2).map { it.to }.toSet()
+        assertEquals("Unexpected bishop moves: $actual", setOf(9, 16, 11, 20, 29, 38, 47), actual)
     }
 
     @Test
