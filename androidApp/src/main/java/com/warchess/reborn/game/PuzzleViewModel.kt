@@ -78,7 +78,7 @@ class PuzzleViewModel : ViewModel() {
             val solution = PuzzleValidator.verifyMove(engine, move, p.mateIn)
             if (solution != null) {
                 // Correct!
-                engine.makeMove(move)
+                if (!engine.playMove(move)) return
                 state = state.copy(
                     board = (0..63).map { engine.pieceAt(it) },
                     turn = engine.turn,
