@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,41 +17,48 @@ import com.warchess.reborn.ui.theme.*
 
 @Composable
 fun MainMenuScreen(
-    onQuickMatch: () -> Unit,
-    onCampaign: () -> Unit,
-    onPuzzles: () -> Unit,
-    onLan: () -> Unit
+    onNewGame: () -> Unit,
+    onLoadGame: () -> Unit,
+    onNetworkGame: () -> Unit,
+    onOptions: () -> Unit,
+    onHelp: () -> Unit,
+    onCredits: () -> Unit,
+    onExit: () -> Unit
 ) {
     Box(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.radialGradient(listOf(PurpleMid, PurpleDeep))),
+            .background(Brush.radialGradient(listOf(Color(0xFF5B4635), Color(0xFF17120F), Color(0xFF080706)))),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♔ WAR CHESS ♚", color = Gold, fontSize = 56.sp, fontWeight = FontWeight.Black)
-            Text("REBORN — 2026", color = Color.White.copy(alpha = 0.8f),
-                fontSize = 20.sp, fontWeight = FontWeight.Light)
-            Spacer(Modifier.height(40.dp))
-
-            MenuButton("⚔ مباراة سريعة", onQuickMatch)
-            MenuButton("🏰 الحملة الأسطورية", onCampaign)
-            MenuButton("🧩 ألغاز كش مات", onPuzzles)
-            MenuButton("🌐 لعب شبكة محلية", onLan)
-
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("WAR CHESS", color = Color(0xFFE7C27A), fontSize = 42.sp, fontWeight = FontWeight.Black)
+            Text("Fantasy Chess", color = Color(0xFFD8C6A2), fontSize = 16.sp, fontWeight = FontWeight.Light)
             Spacer(Modifier.height(32.dp))
-            Text("GPL v3 © 2026 War Chess Reborn",
-                color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+            OriginalMenuButton("New Game", onNewGame)
+            OriginalMenuButton("Load Game", onLoadGame)
+            OriginalMenuButton("Network Game", onNetworkGame)
+            OriginalMenuButton("Options", onOptions)
+            OriginalMenuButton("Help", onHelp)
+            OriginalMenuButton("Credits", onCredits)
+            OriginalMenuButton("Exit", onExit)
+            Spacer(Modifier.height(20.dp))
+            Text("War Chess Reborn · Android reconstruction", color = Color.White.copy(alpha = 0.48f), fontSize = 10.sp)
         }
     }
 }
 
 @Composable
-fun MenuButton(text: String, onClick: () -> Unit) {
-    Button(
+private fun OriginalMenuButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.width(340.dp).padding(vertical = 6.dp).clip(RoundedCornerShape(8.dp)),
-        colors = ButtonDefaults.buttonColors(containerColor = Gold.copy(alpha = 0.9f), contentColor = PurpleDeep)
+        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(4.dp)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE8D3A4)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF9B7946)),
+        shape = RoundedCornerShape(4.dp)
     ) {
-        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(vertical = 5.dp))
     }
 }
