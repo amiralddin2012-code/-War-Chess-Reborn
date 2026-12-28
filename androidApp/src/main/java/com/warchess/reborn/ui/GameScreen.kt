@@ -26,17 +26,9 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
     val s = vm.state
     val arenaIds = listOf("desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum")
     val arenaLabels = listOf("الصحراء", "الغابة", "الجليد", "المقبرة", "السراديب", "الحرم السماوي")
-    val factionPairs = listOf(
-        "celestial" to "infernal",
-        "emerald" to "shadow",
-        "frostborn" to "crimson",
-        "royal" to "bone",
-        "stormweaver" to "plague"
-    )
-    val factionLabels = listOf("السماوي / الجحيمي", "الزمرد / الظلال", "الجليد / القرمزي", "الملكي / العظمي", "العاصفة / الطاعون")
     var arenaIndex by remember { mutableStateOf(5) }
-    var factionIndex by remember { mutableStateOf(0) }
-    val activeFactions = factionPairs[factionIndex]
+    // The original game's two opposing armies are fixed; experimental factions are not selectable.
+    val activeFactions = "white_army" to "dark_army"
     val statusText = when (s.status) {
         GameStatus.CHECK -> "⚠ كش!"
         GameStatus.CHECKMATE -> if (s.turn == s.playerColor) "✖ خسرت" else "★ فزت!"
@@ -81,11 +73,6 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
                     ) { Text("الساحة: ${arenaLabels[arenaIndex]}", fontSize = 10.sp, maxLines = 1) }
-                    OutlinedButton(
-                        onClick = { factionIndex = (factionIndex + 1) % factionPairs.size },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                    ) { Text("الفصيل: ${factionLabels[factionIndex]}", fontSize = 10.sp, maxLines = 1) }
                 }
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth()
@@ -159,11 +146,6 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                         ) { Text("ساحة القتال: ${arenaLabels[arenaIndex]}", fontSize = 11.sp) }
-                        OutlinedButton(
-                            onClick = { factionIndex = (factionIndex + 1) % factionPairs.size },
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
-                        ) { Text("الفصائل: ${factionLabels[factionIndex]}", fontSize = 11.sp) }
                         Spacer(Modifier.height(12.dp))
                         Text(statusText, color = if (s.status == GameStatus.CHECKMATE) Gold else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(12.dp))
