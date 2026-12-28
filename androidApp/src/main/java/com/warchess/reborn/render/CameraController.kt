@@ -64,9 +64,9 @@ class CameraController {
             targetX - eye[0], -eye[1], targetZ - eye[2]
         )
         val right = normalize(
-            forward[1] * 0f - forward[2] * 1f,
-            forward[2] * 0f - forward[0] * 0f,
-            forward[0] * 1f - forward[1] * 0f
+            -forward[2],
+            0f,
+            forward[0]
         )
         val cameraUp = normalize(
             right[1] * forward[2] - right[2] * forward[1],
