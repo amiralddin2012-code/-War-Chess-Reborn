@@ -148,7 +148,7 @@ class NetworkViewModel : ViewModel() {
                 if (!state.connected || engine.turn == state.myColor) return
                 val move = Move.parseUci(msg.payload, engine)
                 if (move != null) {
-                    engine.makeMove(move)
+                    if (!engine.playMove(move)) return
                     state = state.copy(
                         board = (0..63).map { engine.pieceAt(it) },
                         turn = engine.turn,
@@ -185,7 +185,7 @@ class NetworkViewModel : ViewModel() {
             val moves = engine.legalMovesFrom(sel).filter { it.to == sq }
             if (moves.isNotEmpty()) {
                 val move = moves.first()
-                engine.makeMove(move)
+                if (!engine.playMove(move)) return
                 val st = engine.status()
                 state = state.copy(
                     board = (0..63).map { engine.pieceAt(it) },
