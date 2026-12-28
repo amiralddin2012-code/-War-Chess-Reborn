@@ -47,6 +47,12 @@ class CameraController {
                     lastDistance = d
                 }
             }
+            MotionEvent.ACTION_POINTER_UP -> {
+                val remaining = if (event.actionIndex == 0) 1 else 0
+                lastX = event.getX(remaining)
+                lastY = event.getY(remaining)
+                lastDistance = 0f
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> lastDistance = 0f
         }
         return true
@@ -61,7 +67,7 @@ class CameraController {
 
         val eye = computeEye()
         val forward = normalize(
-            targetX - eye[0], -eye[1], targetZ - eye[2]
+            targetX - eye[0], BOARD_HEIGHT - eye[1], targetZ - eye[2]
         )
         val right = normalize(
             -forward[2],
@@ -113,9 +119,9 @@ class CameraController {
     fun computeEye(): FloatArray {
         val viewAzimuth = azimuth + if (flipped) Math.PI.toFloat() else 0f
         val cx = targetX + cos(viewAzimuth) * cos(elevation) * distance
-        val cy = sin(elevation) * distance
+        val cy = BOARD_HEIGHT + sin(elevation) * distance
         val cz = targetZ + sin(viewAzimuth) * cos(elevation) * distance
-        return floatArrayOf(cx, cy, cz, targetX, 0f, targetZ)
+        return floatArrayOf(cx, cy, cz, targetX, BOARD_HEIGHT, targetZ)
     }
 
     private companion object {
