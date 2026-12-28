@@ -25,6 +25,21 @@ class CameraControllerTest {
     }
 
     @Test
+    fun centerPixelRayHitsTheBoardCenterInsteadOfUsingViewportGridMath() {
+        val camera = CameraController()
+
+        assertEquals(36, camera.screenToSquare(400f, 400f, 800, 800))
+    }
+
+    @Test
+    fun boardPickingRejectsPixelsOutsideTheSurface() {
+        val camera = CameraController()
+
+        assertEquals(null, camera.screenToSquare(-1f, 400f, 800, 800))
+        assertEquals(null, camera.screenToSquare(400f, 800f, 800, 800))
+    }
+
+    @Test
     fun azimuthRotatesCameraAroundBoardWithoutChangingOrbitRadius() {
         val camera = CameraController()
         camera.azimuth = (Math.PI / 2.0).toFloat()
