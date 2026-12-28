@@ -2,6 +2,8 @@ package com.warchess.reborn.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,7 +29,7 @@ fun OptionsScreen(
 ) {
     Box(Modifier.fillMaxSize().background(PurpleDeep), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.fillMaxWidth().padding(18.dp).widthIn(max = 560.dp)
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp).widthIn(max = 560.dp)
                 .background(PurpleMid.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
