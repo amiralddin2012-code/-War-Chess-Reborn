@@ -151,13 +151,19 @@ def main():
         for p in (-3.8,3.8):
             box(sign*4.05,.72,p,.22,.75,.22,(.24,.17,.14))
             sphere(sign*4.05,1.16,p,.16,.17,.16,(.95,.52,.16),10,6)
-    # Initial armies, each figure gets a distinct silhouette.
-    order=["rook","knight","bishop","queen","king","bishop","knight","rook"]
-    for f in range(8):
-        make_piece(f,0,order[f],True); make_piece(f,1,"pawn",True)
-        make_piece(f,6,"pawn",False); make_piece(f,7,order[f],False)
+    # Keep the arena mesh independent from all chess figures.
     write_glb(os.path.join(out,"board_arena.glb"))
-    # Export a separate pieces-only bundle for future per-piece animation and variants.
+
+    # Export twelve reusable, origin-centred models. Android creates one Filament
+    # instance per live chess piece, so every figure can move independently.
+    for white in (True, False):
+        for kind in ("pawn", "rook", "knight", "bishop", "queen", "king"):
+            VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+            make_piece(3.5,3.5,kind,white)
+            side="white" if white else "black"
+            write_glb(os.path.join(out,f"piece_{side}_{kind}.glb"))
+
+    # Compatibility bundle retained for existing asset validation / tooling.
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
     order=["rook","knight","bishop","queen","king","bishop","knight","rook"]
     for f in range(8):
