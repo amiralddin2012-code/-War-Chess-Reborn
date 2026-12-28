@@ -157,7 +157,12 @@ def main():
         make_piece(f,0,order[f],True); make_piece(f,1,"pawn",True)
         make_piece(f,6,"pawn",False); make_piece(f,7,order[f],False)
     write_glb(os.path.join(out,"board_arena.glb"))
-    # Keep a valid pieces asset for the preloader contract; same complete scene is intentional.
+    # Export a separate pieces-only bundle for future per-piece animation and variants.
+    VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+    order=["rook","knight","bishop","queen","king","bishop","knight","rook"]
+    for f in range(8):
+        make_piece(f,0,order[f],True); make_piece(f,1,"pawn",True)
+        make_piece(f,6,"pawn",False); make_piece(f,7,order[f],False)
     write_glb(os.path.join(out,"pieces.glb"))
 
 if __name__=="__main__": main()
