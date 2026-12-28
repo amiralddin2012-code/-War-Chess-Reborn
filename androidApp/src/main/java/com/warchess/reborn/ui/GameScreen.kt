@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.warchess.reborn.engine.Color as PieceColor
 import com.warchess.reborn.engine.GameStatus
 import com.warchess.reborn.engine.PieceType
 import com.warchess.reborn.game.GameViewModel
@@ -25,8 +24,7 @@ import com.warchess.reborn.ui.theme.*
 fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
     val s = vm.state
     Box(
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = Modifier.fillMaxSize()
             .background(Brush.radialGradient(listOf(PurpleMid, PurpleDeep)))
     ) {
         Row(
@@ -34,27 +32,21 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier
-                    .weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.35f))
-                    .padding(8.dp),
+                    .background(Color.Black.copy(alpha = 0.28f))
+                    .padding(4.dp),
                 contentAlignment = Alignment.Center
             ) {
-                BoardView(
-                    pieces = s.board,
-                    selected = s.selected,
-                    highlights = s.highlights,
-                    lastMove = s.lastMove,
-                    flipped = s.vsAI && s.playerColor == PieceColor.BLACK,
-                    onTap = { vm.tapSquare(it) },
-                    modifier = Modifier.fillMaxSize()
+                FilamentGameView(
+                    modifier = Modifier.fillMaxSize(),
+                    flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
+                    onSquareTap = vm::tapSquare
                 )
             }
             Spacer(Modifier.width(16.dp))
             Column(
-                modifier = Modifier
-                    .width(260.dp).fillMaxHeight()
+                modifier = Modifier.width(260.dp).fillMaxHeight()
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(16.dp),
@@ -77,15 +69,14 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     Text("النقلات:", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
                     Spacer(Modifier.height(4.dp))
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth().height(140.dp)
+                        modifier = Modifier.fillMaxWidth().height(140.dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color.Black.copy(alpha = 0.35f))
                             .padding(8.dp)
                     ) {
                         val last = s.moveHistory.takeLast(10)
-                        last.forEachIndexed { i, m ->
-                            Text("${s.moveHistory.size - last.size + i + 1}. $m",
+                        last.forEachIndexed { i, move ->
+                            Text("${s.moveHistory.size - last.size + i + 1}. $move",
                                 color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
                         }
                     }
@@ -113,9 +104,9 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     Text("اختر ترقية البيدق", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT).forEach { t ->
-                            Button(onClick = { vm.choosePromotion(t) }) {
-                                Text(t.symbol, fontSize = 28.sp)
+                        listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT).forEach { type ->
+                            Button(onClick = { vm.choosePromotion(type) }) {
+                                Text(type.symbol, fontSize = 28.sp)
                             }
                         }
                     }
