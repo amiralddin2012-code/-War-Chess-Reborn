@@ -25,6 +25,27 @@ class CameraControllerTest {
     }
 
     @Test
+    fun cameraPresetsSetStableCinematicAndTacticalFraming() {
+        val camera = CameraController()
+
+        camera.setCinematicView()
+        assertEquals(0.48f, camera.elevation, 0f)
+        assertEquals(8f, camera.distance, 0f)
+
+        camera.setTacticalView()
+        assertEquals(1.18f, camera.elevation, 0f)
+        assertEquals(10f, camera.distance, 0f)
+
+        camera.rotateQuarterTurn()
+        assertEquals((Math.PI / 2.0).toFloat(), camera.azimuth, 0.0001f)
+
+        camera.resetView()
+        assertEquals(0f, camera.azimuth, 0f)
+        assertEquals(0.6f, camera.elevation, 0f)
+        assertEquals(9f, camera.distance, 0f)
+    }
+
+    @Test
     fun centerPixelRayHitsTheBoardCenterInsteadOfUsingViewportGridMath() {
         val camera = CameraController()
 

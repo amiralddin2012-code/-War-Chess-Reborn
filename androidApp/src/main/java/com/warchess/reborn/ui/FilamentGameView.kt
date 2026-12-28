@@ -3,10 +3,19 @@ package com.warchess.reborn.ui
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.SurfaceView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -36,8 +45,9 @@ fun FilamentGameView(
     val controller = remember { CameraController() }
     val renderer = remember(context) { FilamentRenderer(context.applicationContext) }
 
+    Box(modifier = modifier) {
     AndroidView(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
             SurfaceView(viewContext).apply {
                 controller.setFlipped(flipped)
@@ -76,6 +86,29 @@ fun FilamentGameView(
             renderer.updateHighlights(selected, legalSquares, lastMove)
         }
     )
+    Row(
+        modifier = Modifier.align(Alignment.TopCenter)
+            .padding(6.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xCC17120F))
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        TextButton(onClick = controller::setCinematicView) {
+            Text("سينمائي", color = Color(0xFFE8C77E))
+        }
+        TextButton(onClick = controller::setTacticalView) {
+            Text("تكتيكي", color = Color.White)
+        }
+        TextButton(onClick = controller::rotateQuarterTurn) {
+            Text("دوران 90°", color = Color.White)
+        }
+        TextButton(onClick = controller::resetView) {
+            Text("إعادة", color = Color(0xFFE8C77E))
+        }
+    }
+    }
 
     DisposableEffect(renderer, lifecycleOwner) {
         val choreographer = Choreographer.getInstance()

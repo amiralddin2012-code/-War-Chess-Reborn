@@ -25,6 +25,36 @@ class CameraController {
 
     fun setFlipped(value: Boolean) { flipped = value }
 
+    /** Balanced cinematic angle for viewing the armies and arena landmarks. */
+    fun setCinematicView() {
+        azimuth = 0f
+        elevation = 0.48f
+        distance = 8f
+        targetX = 0f
+        targetZ = 0f
+    }
+
+    /** Higher tactical angle that makes the full 8x8 board easier to read. */
+    fun setTacticalView() {
+        azimuth = 0f
+        elevation = 1.18f
+        distance = 10f
+        targetX = 0f
+        targetZ = 0f
+    }
+
+    fun rotateQuarterTurn() {
+        azimuth += (Math.PI / 2.0).toFloat()
+    }
+
+    fun resetView() {
+        azimuth = 0f
+        elevation = 0.6f
+        distance = 9f
+        targetX = 0f
+        targetZ = 0f
+    }
+
     fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
