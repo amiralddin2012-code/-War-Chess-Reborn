@@ -1,6 +1,6 @@
-# War Chess Reborn — Army Art Direction v2
+# War Chess Reborn — Classic 2003 Character Reconstruction
 
-This document translates the supplied 2003 gameplay references into an original, implementation-ready visual direction. It is not a claim that the current procedural meshes are already fully rigged or animated.
+This document defines a faithful visual reconstruction target based on the user's supplied 2003 gameplay screenshots and public visual references. It does not authorize extracting or redistributing proprietary game files. Rebuilt meshes are original geometry intended to match the period silhouette, faction identity, and role language.
 
 ## Composition taken from the references
 
@@ -11,7 +11,7 @@ This document translates the supplied 2003 gameplay references into an original,
 
 ## Original white host
 
-Palette: polished silver, ivory, royal blue cloth, restrained gold trim, warm skin tones and luminous white/blue magic.
+Palette: steel-blue armor, ivory/silver highlights, royal blue cloth, restrained gold trim, warm skin tones and luminous white/blue magic.
 
 | Chess role | Character direction |
 |---|---|
@@ -24,7 +24,7 @@ Palette: polished silver, ivory, royal blue cloth, restrained gold trim, warm sk
 
 ## Original dark host
 
-Palette: charcoal iron, aged bone, dark crimson cloth, muted bronze, ember-red eyes and violet/black magic.
+Palette: charcoal iron, aged bone, dark crimson cloth, muted bronze, ember-red eyes and violet/black magic. Keep the dark army visibly distinct from the blue host.
 
 | Chess role | Character direction |
 |---|---|
@@ -47,3 +47,12 @@ Palette: charcoal iron, aged bone, dark crimson cloth, muted bronze, ember-red e
 ## Current implementation boundary
 
 The repository currently has faction-specific procedural geometry, individual piece instances, whole-piece movement interpolation, idle transform motion, procedural sound effects and procedural lighting. These are useful scaffolding, but they are not equivalent to skinned meshes, skeletal clips, a complete mount/rider rig, or a finished orchestral score. The next character milestone is the rigged GLB pipeline and animation playback in Filament.
+
+
+## Reconstructed assets in this update
+
+- White host palette changed to blue steel, silver/ivory highlights, and dark navy details to match the reference's blue-side visual identity.
+- Dark host palette changed to dark crimson armor, aged bone highlights, and near-black shadow materials.
+- The white Knight receives the raised feathered Pegasus wing silhouette; the dark Knight receives the skeletal mount treatment. The generator now branches on the explicit faction ID rather than guessing from a colour component.
+- The Elven Queen's skirt silhouette is broadened and a violet spell focus is added.
+- These are still static low-poly procedural meshes. They are visual reconstructions, not ripped original assets and not yet skeletal-rigged.
