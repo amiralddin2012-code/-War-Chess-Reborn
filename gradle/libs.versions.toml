@@ -6,7 +6,7 @@ lifecycle = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2024.12.01"
 serialization = "1.7.3"
-filament = "1.54.0"
+filament = "1.71.6"
 coroutines = "1.9.0"
 
 [libraries]
@@ -23,7 +23,7 @@ compose-material-icons-extended = { module = "androidx.compose.material:material
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 filament-android = { module = "com.google.android.filament:filament-android", version.ref = "filament" }
-filament-utils = { module = "com.google.android.filament:filament-utils", version.ref = "filament" }
+filament-utils = { module = "com.google.android.filament:filament-utils-android", version.ref = "filament" }
 filament-gltfio = { module = "com.google.android.filament:gltfio-android", version.ref = "filament" }
 
 [plugins]
