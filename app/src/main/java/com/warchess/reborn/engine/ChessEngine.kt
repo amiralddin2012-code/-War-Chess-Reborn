@@ -136,7 +136,7 @@ class ChessEngine {
         for (m in pseudo) {
             val s = snapshot()
             applyMoveInternal(m)
-            val inCheck = isKingInCheck(turn)
+            val inCheck = isKingInCheck(m.pieceColor)
             restore(s)
             if (!inCheck) legal.add(m)
         }
