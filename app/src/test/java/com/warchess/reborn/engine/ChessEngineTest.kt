@@ -22,6 +22,23 @@ class ChessEngineTest {
     }
 
     @Test
+    fun legalMovesForSupportsBothColorsWithoutChangingTheTurn() {
+        val engine = ChessEngine()
+        assertEquals(20, engine.legalMovesFor(Color.BLACK).size)
+        assertEquals(Color.WHITE, engine.turn)
+        assertEquals(20, engine.legalMovesFor(Color.WHITE).size)
+        assertEquals(Color.WHITE, engine.turn)
+    }
+
+    @Test
+    fun uciParserRejectsInvalidPromotionSuffixesAndExtraCharacters() {
+        val engine = ChessEngine()
+        assertEquals(null, Move.parseUci("b1c3x", engine))
+        assertEquals(null, Move.parseUci("b1c3extra", engine))
+        assertNotNull(Move.parseUci("b1c3", engine))
+    }
+
+    @Test
     fun bishopSlidesAlongAllFourDiagonals() {
         val engine = ChessEngine()
         assertTrue(engine.loadFromFen("7k/8/8/8/8/8/8/K1B5 w - - 0 1"))
