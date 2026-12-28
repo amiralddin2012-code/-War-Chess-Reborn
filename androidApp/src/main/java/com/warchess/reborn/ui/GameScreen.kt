@@ -136,6 +136,9 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                         selected = s.selected,
                         legalSquares = s.highlights,
                         lastMove = s.lastMove,
+                        arenaId = arenaIds[arenaIndex],
+                        whiteFaction = activeFactions.first,
+                        blackFaction = activeFactions.second,
                         onSquareTap = vm::tapSquare
                     )
                 }
