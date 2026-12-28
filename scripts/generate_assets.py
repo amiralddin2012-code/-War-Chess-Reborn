@@ -74,6 +74,9 @@ FACTIONS = {
     "shadow": ((0.13,0.12,0.22),(0.48,0.30,0.78),(0.025,0.02,0.06)),
     "plague": ((0.27,0.34,0.12),(0.65,0.78,0.24),(0.08,0.12,0.025)),
     "infernal": ((0.25,0.035,0.035),(0.95,0.24,0.07),(0.08,0.01,0.015)),
+    # Faithful baseline armies: bright human/elven host and dark undead host.
+    "white_army": ((0.78,0.73,0.59),(0.96,0.84,0.49),(0.22,0.20,0.16)),
+    "dark_army": ((0.25,0.27,0.29),(0.73,0.69,0.58),(0.055,0.045,0.05)),
 }
 
 def add_warrior_armor(x, base, z, main, trim, dark, kind):
@@ -142,7 +145,28 @@ def make_piece(file,rank,kind,white,faction=None):
 
     add_warrior_armor(x,base,z,main,trim,dark,kind)
 
-    if faction is not None:
+    # Army identity is deliberately restrained: readable medieval silhouettes,
+    # not the unrelated elemental/faction cosmetics used by the Reborn concept.
+    if faction == "white_army":
+        # Polished human/elven plate, a simple heraldic crest and shield.
+        sphere(x,base+1.20,z-.015,.17,.13,.15,trim,14,8)
+        box(x,base+1.37,z-.015,.055,.25,.055,trim)
+        box(x-.39,base+.77,z-.015,.15,.38,.07,main)
+        box(x-.39,base+.77,z-.06,.09,.28,.025,trim)
+        sphere(x+.20,base+.90,z-.03,.055,.055,.055,(0.12,0.10,0.08),8,5)
+    elif faction == "dark_army":
+        # Undead skull, dark eye sockets, ribbed cuirass and broken crown-spikes.
+        sphere(x,base+1.00,z-.19,.17,.19,.13,trim,14,9)
+        sphere(x-.075,base+1.035,z-.302,.035,.045,.018,dark,8,5)
+        sphere(x+.075,base+1.035,z-.302,.035,.045,.018,dark,8,5)
+        box(x,base+.69,z-.20,.23,.055,.025,trim)
+        for rib in range(3):
+            box(x,base+.48+rib*.09,z-.205,.25-rib*.025,.035,.025,trim)
+        for side in (-1,1):
+            box(x+side*.20,base+1.25,z-.02,.055,.26,.055,trim)
+            sphere(x+side*.20,base+1.39,z-.02,.065,.07,.065,dark,8,5)
+
+    if faction is not None and faction not in ("white_army", "dark_army"):
         # Distinct faction silhouettes and readable ornaments at board scale.
         if faction == "celestial":
             sphere(x,base+1.52,z,.31,.055,.31,trim,16,6)
@@ -395,8 +419,7 @@ def main():
         box(-0.46,0.008,0.0,thickness,0.016,0.92,color)
         box(0.46,0.008,0.0,thickness,0.016,0.92,color)
         write_glb(os.path.join(out,name+".glb"))
-    # Ten distinct factions, six roles each. The active armies default to Celestial
-    # Order and Infernal Court; all other faction GLBs are ready for selection.
+    # Legacy Reborn faction assets are retained for compatibility; the faithful game UI uses only the two armies below.
     for faction in FACTIONS:
         for kind in ("pawn", "rook", "knight", "bishop", "queen", "king"):
             VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
