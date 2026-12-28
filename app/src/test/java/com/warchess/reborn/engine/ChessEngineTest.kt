@@ -1,5 +1,7 @@
 package com.warchess.reborn.engine
 
+import com.warchess.reborn.puzzles.PuzzleLibrary
+import com.warchess.reborn.puzzles.PuzzleValidator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
