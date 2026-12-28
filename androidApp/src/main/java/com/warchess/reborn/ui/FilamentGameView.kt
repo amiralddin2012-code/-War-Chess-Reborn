@@ -27,8 +27,8 @@ fun FilamentGameView(
     legalSquares: Set<Int>,
     lastMove: Pair<Int, Int>?,
     arenaId: String = "sky_sanctum",
-    whiteFaction: String = "celestial",
-    blackFaction: String = "infernal",
+    whiteFaction: String = "white_army",
+    blackFaction: String = "dark_army",
     onSquareTap: (Int) -> Unit
 ) {
     val context = LocalContext.current
