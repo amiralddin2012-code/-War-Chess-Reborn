@@ -40,6 +40,7 @@ class FilamentRenderer(private val context: Context) {
     private val highlightAssets = linkedMapOf<String, FilamentAsset>()
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activeHighlightInstances = mutableListOf<FilamentInstance>()
+    private val activeImpactInstances = mutableListOf<Pair<FilamentInstance, Int>>()
     private var lastBoardSnapshot: List<Piece?>? = null
     private var lastFactionSnapshot: Pair<String, String>? = null
     private var currentArena: String = "board_arena"
@@ -170,6 +171,7 @@ class FilamentRenderer(private val context: Context) {
         lastHighlightSnapshot = snapshot
         activeHighlightInstances.forEach { s.removeEntities(it.entities) }
         activeHighlightInstances.clear()
+        activeImpactInstances.clear()
         val requests = mutableListOf<Pair<String, Int>>()
         lastMove?.let {
             requests += "highlight_last" to it.first
@@ -192,6 +194,7 @@ class FilamentRenderer(private val context: Context) {
             e.transformManager.setTransform(e.transformManager.getInstance(instance.root), transform)
             s.addEntities(instance.entities)
             activeHighlightInstances += instance
+            if (key == "effect_impact_burst") activeImpactInstances += instance to square
         }
     }
 
@@ -263,6 +266,19 @@ class FilamentRenderer(private val context: Context) {
         val v = view ?: return
         val sc = swapChain ?: return
         resourceLoader?.asyncUpdateLoad()
+        if (activeImpactInstances.isNotEmpty()) {
+            val pulse = 0.82f + 0.18f * sin(frameTimeNanos / 1_000_000_000.0 * 6.0).toFloat()
+            val e = engine
+            activeImpactInstances.forEach { (instance, square) ->
+                val transform = FloatArray(16)
+                android.opengl.Matrix.setIdentityM(transform, 0)
+                android.opengl.Matrix.translateM(
+                    transform, 0, square % 8 - 3.5f, HIGHLIGHT_BOARD_HEIGHT, square / 8 - 3.5f
+                )
+                android.opengl.Matrix.scaleM(transform, 0, pulse, pulse, pulse)
+                e?.transformManager?.setTransform(e.transformManager.getInstance(instance.root), transform)
+            }
+        }
 
         val eye = cameraController?.computeEye()
         if (eye != null) {
@@ -289,6 +305,7 @@ class FilamentRenderer(private val context: Context) {
         resourceLoader?.evictResourceData()
         activeHighlightInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
         activeHighlightInstances.clear()
+        activeImpactInstances.clear()
         lastHighlightSnapshot = null
         lastBoardSnapshot = null
         lastFactionSnapshot = null
