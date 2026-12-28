@@ -22,13 +22,13 @@ class LanClient(private val scope: CoroutineScope) {
     private var connectJob: Job? = null
     @Volatile private var stopping = false
 
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 32)
+    private val _events = MutableSharedFlow<String>(replay = 16, extraBufferCapacity = 32)
     val events: SharedFlow<String> = _events
 
-    private val _connected = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val _connected = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
     val connected: SharedFlow<Unit> = _connected
 
-    private val _error = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    private val _error = MutableSharedFlow<String>(replay = 4, extraBufferCapacity = 4)
     val error: SharedFlow<String> = _error
 
     private val _closed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
