@@ -76,5 +76,21 @@ class ChessEngineTest {
         val engine = ChessEngine()
         assertTrue(engine.loadFromFen("4k3/8/8/8/8/8/8/4K3 w - - 0 1"))
         assertEquals(GameStatus.DRAW_INSUFFICIENT, engine.status())
+    } 
+    @Test
+    fun everyPublishedPuzzleHasAValidatedFirstMove() {
+        for (puzzle in PuzzleLibrary.all) {
+            val engine = ChessEngine()
+            assertTrue("${puzzle.id}: invalid FEN", engine.loadFromFen(puzzle.fen))
+            val firstUci = puzzle.solutionUci.firstOrNull()
+            assertNotNull("${puzzle.id}: missing solution", firstUci)
+            val move = engine.legalMoves().firstOrNull { it.uci() == firstUci }
+            assertNotNull("${puzzle.id}: first move is illegal", move)
+            assertNotNull(
+                "${puzzle.id}: first move does not force mate in ${puzzle.mateIn}",
+                PuzzleValidator.verifyMove(engine, move!!, puzzle.mateIn)
+            )
+        }
     }
+
 }
