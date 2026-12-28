@@ -15,12 +15,12 @@ class CameraControllerTest {
         assertEquals(6, eye.size)
         val distance = sqrt(
             eye[0] * eye[0] +
-                eye[1] * eye[1] +
+                (eye[1] - eye[4]) * (eye[1] - eye[4]) +
                 eye[2] * eye[2]
         )
         assertEquals(camera.distance.toDouble(), distance.toDouble(), 0.0001)
         assertEquals(0f, eye[3], 0f)
-        assertEquals(0f, eye[4], 0f)
+        assertEquals(0.28f, eye[4], 0f)
         assertEquals(0f, eye[5], 0f)
     }
 
@@ -47,7 +47,7 @@ class CameraControllerTest {
         val eye = camera.computeEye()
         val distance = sqrt(
             eye[0] * eye[0] +
-                eye[1] * eye[1] +
+                (eye[1] - eye[4]) * (eye[1] - eye[4]) +
                 eye[2] * eye[2]
         )
 
