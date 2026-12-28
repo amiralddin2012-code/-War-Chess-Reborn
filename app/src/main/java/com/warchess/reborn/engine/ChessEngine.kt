@@ -310,7 +310,7 @@ class ChessEngine {
                     if (p.color == by && (p.type == PieceType.ROOK || p.type == PieceType.QUEEN)) return true
                     break
                 }
-                nr += d / 8; nf += d % 8
+                nr += dr; nf += df
             }
         }
         return false
