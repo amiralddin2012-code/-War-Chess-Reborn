@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -87,7 +88,7 @@ fun FilamentGameView(
         }
     )
     Row(
-        modifier = Modifier.align(Alignment.TopLeft)
+        modifier = Modifier.align(Alignment.TopStart)
             .padding(6.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xCC17120F))
