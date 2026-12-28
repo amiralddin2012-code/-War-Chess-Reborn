@@ -110,6 +110,19 @@ class WarChessAudioEngine(context: Context) {
         }
     }
 
+    /** Rising harmonic flourish for a pawn promotion. */
+    fun playPromotion(pan: Float = 0f) {
+        playPcm(1.05, pan) { t ->
+            val progress = (t / 1.05).coerceIn(0.0, 1.0)
+            val frequency = 330.0 + 990.0 * progress * progress
+            val swell = sin(PI * progress).coerceAtLeast(0.0)
+            val fundamental = sin(2.0 * PI * frequency * t)
+            val fifth = sin(2.0 * PI * frequency * 1.5 * t) * 0.32
+            val shimmer = sin(2.0 * PI * frequency * 2.0 * t) * 0.16
+            (fundamental * 0.34 + fifth + shimmer) * (0.18 + 0.82 * swell)
+        }
+    }
+
     fun playShadowPulse(pan: Float = 0f) {
         playPcm(1.1, pan) { t ->
             val bass = sin(2.0 * PI * (72.0 - 28.0 * t) * t) * exp(-t * 2.8)
