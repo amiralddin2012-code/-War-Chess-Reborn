@@ -60,6 +60,11 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
             .background(Brush.radialGradient(listOf(PurpleMid, PurpleDeep)))
     ) {
         val compact = maxWidth < 680.dp
+        // Reserve room for the HUD while adapting the 3D battlefield to every viewport.
+        val stageHeight = minOf(
+            maxWidth * (9f / 16f),
+            (maxHeight - if (compact) 150.dp else 175.dp).coerceAtLeast(150.dp)
+        )
         Column(
             modifier = Modifier.fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -112,126 +117,80 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                 Text("ساحة القتال: ${arenaLabels[arenaIndex]}", fontSize = 12.sp, maxLines = 1)
             }
 
-            if (compact) {
-                // Landscape phones: keep both boards in one 16:9 screen composition.
-                // Each board occupies half the available width instead of stacking two
-                // full-width square boards vertically.
-                when (boardMode) {
-                    BoardDisplayMode.BOTH -> Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top
+            when (boardMode) {
+                BoardDisplayMode.BOTH -> Box(
+                    modifier = Modifier.fillMaxWidth().height(stageHeight)
+                ) {
+                    // Main battlefield fills the available landscape viewport.
+                    FilamentGameView(
+                        modifier = Modifier.fillMaxSize(),
+                        flipped = flipped,
+                        board = s.board,
+                        selected = s.selected,
+                        legalSquares = s.highlights,
+                        lastMove = s.lastMove,
+                        arenaId = arenaIds[arenaIndex],
+                        whiteFaction = activeFactions.first,
+                        blackFaction = activeFactions.second,
+                        onSquareTap = vm::tapSquare
+                    )
+                    // Reference-style tactical 2D inset: compact, framed, and live.
+                    Column(
+                        modifier = Modifier.align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .widthIn(max = maxWidth * 0.34f)
+                            .fillMaxWidth(0.34f)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xE817171B))
+                            .border(2.dp, Color(0xFFC9A45C), RoundedCornerShape(5.dp))
+                            .padding(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        BoardPanel(
-                            title = "الرقعة ثلاثية الأبعاد · 3D",
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            FilamentGameView(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                                flipped = flipped,
-                                board = s.board,
-                                selected = s.selected,
-                                legalSquares = s.highlights,
-                                lastMove = s.lastMove,
-                                arenaId = arenaIds[arenaIndex],
-                                whiteFaction = activeFactions.first,
-                                blackFaction = activeFactions.second,
-                                onSquareTap = vm::tapSquare
-                            )
-                        }
-                        BoardPanel(
-                            title = "الرقعة المسطحة · 2D",
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            ChessBoard2D(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                                board = s.board,
-                                selected = s.selected,
-                                legalSquares = s.highlights,
-                                lastMove = s.lastMove,
-                                flipped = flipped,
-                                onSquareTap = vm::tapSquare
-                            )
-                        }
-                    }
-                    BoardDisplayMode.TWO_D -> Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        BoardPanel(
-                            title = "الرقعة المسطحة · 2D",
-                            modifier = Modifier.fillMaxWidth(0.5f)
-                        ) {
-                            ChessBoard2D(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                                board = s.board,
-                                selected = s.selected,
-                                legalSquares = s.highlights,
-                                lastMove = s.lastMove,
-                                flipped = flipped,
-                                onSquareTap = vm::tapSquare
-                            )
-                        }
-                    }
-                    BoardDisplayMode.THREE_D -> BoardPanel(
-                        title = "الرقعة ثلاثية الأبعاد · 3D",
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        FilamentGameView(
+                        Text(
+                            "TACTICAL 2D",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color(0xFFE2C27B),
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Black,
+                            textAlign = TextAlign.Center
+                        )
+                        ChessBoard2D(
                             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                            flipped = flipped,
                             board = s.board,
                             selected = s.selected,
                             legalSquares = s.highlights,
                             lastMove = s.lastMove,
-                            arenaId = arenaIds[arenaIndex],
-                            whiteFaction = activeFactions.first,
-                            blackFaction = activeFactions.second,
+                            flipped = flipped,
+                            miniMap = true,
                             onSquareTap = vm::tapSquare
                         )
                     }
                 }
-            } else {
-                Row(
+                BoardDisplayMode.THREE_D -> FilamentGameView(
+                    modifier = Modifier.fillMaxWidth().height(stageHeight),
+                    flipped = flipped,
+                    board = s.board,
+                    selected = s.selected,
+                    legalSquares = s.highlights,
+                    lastMove = s.lastMove,
+                    arenaId = arenaIds[arenaIndex],
+                    whiteFaction = activeFactions.first,
+                    blackFaction = activeFactions.second,
+                    onSquareTap = vm::tapSquare
+                )
+                BoardDisplayMode.TWO_D -> Box(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
+                    contentAlignment = Alignment.TopCenter
                 ) {
-                    if (boardMode != BoardDisplayMode.TWO_D) {
-                        BoardPanel(
-                            title = "الرقعة ثلاثية الأبعاد · 3D",
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            FilamentGameView(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                                flipped = flipped,
-                                board = s.board,
-                                selected = s.selected,
-                                legalSquares = s.highlights,
-                                lastMove = s.lastMove,
-                                arenaId = arenaIds[arenaIndex],
-                                whiteFaction = activeFactions.first,
-                                blackFaction = activeFactions.second,
-                                onSquareTap = vm::tapSquare
-                            )
-                        }
-                    }
-                    if (boardMode != BoardDisplayMode.THREE_D) {
-                        BoardPanel(
-                            title = "الرقعة المسطحة · 2D",
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            ChessBoard2D(
-                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                                board = s.board,
-                                selected = s.selected,
-                                legalSquares = s.highlights,
-                                lastMove = s.lastMove,
-                                flipped = flipped,
-                                onSquareTap = vm::tapSquare
-                            )
-                        }
-                    }
+                    ChessBoard2D(
+                        modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f),
+                        board = s.board,
+                        selected = s.selected,
+                        legalSquares = s.highlights,
+                        lastMove = s.lastMove,
+                        flipped = flipped,
+                        onSquareTap = vm::tapSquare
+                    )
                 }
             }
 
@@ -340,6 +299,7 @@ private fun ChessBoard2D(
     legalSquares: Set<Int>,
     lastMove: Pair<Int, Int>?,
     flipped: Boolean,
+    miniMap: Boolean = false,
     onSquareTap: (Int) -> Unit
 ) {
     Column(
@@ -362,6 +322,8 @@ private fun ChessBoard2D(
                                 when {
                                     isSelected -> Color(0xFFE5C34B)
                                     isLastMove -> if (isLight) Color(0xFFE8D77A) else Color(0xFFB6A64E)
+                                    miniMap && isLight -> Color(0xFF77797D)
+                                    miniMap -> Color(0xFF17191E)
                                     isLight -> Color(0xFFE8D8B8)
                                     else -> Color(0xFF79563D)
                                 }
@@ -382,16 +344,18 @@ private fun ChessBoard2D(
                         if (piece != null) {
                             Text(
                                 text = piece.type.symbol,
-                                color = if (piece.color == PieceColor.WHITE) Color(0xFFFFFDF4) else Color(0xFF17120F),
-                                fontSize = 29.sp,
-                                lineHeight = 30.sp,
+                                color = if (miniMap) {
+                                    if (piece.color == PieceColor.WHITE) Color(0xFF3977FF) else Color(0xFFE34B4B)
+                                } else if (piece.color == PieceColor.WHITE) Color(0xFFFFFDF4) else Color(0xFF17120F),
+                                fontSize = if (miniMap) 12.sp else 29.sp,
+                                lineHeight = if (miniMap) 12.sp else 30.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                         // Coordinate labels follow the same orientation as the 3D camera.
-                        if (displayRow == 7 || displayFile == 0) {
+                        if (!miniMap && (displayRow == 7 || displayFile == 0)) {
                             val coordinate = buildString {
                                 if (displayRow == 7) append(('a'.code + file).toChar())
                                 if (displayFile == 0) append(rank + 1)
