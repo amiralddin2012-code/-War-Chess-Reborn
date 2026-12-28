@@ -74,6 +74,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
     ) {
         val compact = maxWidth < 680.dp
         // Reserve room for the HUD while adapting the 3D battlefield to every viewport.
+        val tacticalInsetWidth = maxWidth * 0.34f
         val stageHeight = minOf(
             maxWidth * (9f / 16f),
             (maxHeight - if (compact) 150.dp else 175.dp).coerceAtLeast(150.dp)
@@ -151,7 +152,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     Column(
                         modifier = Modifier.align(Alignment.TopEnd)
                             .padding(8.dp)
-                            .widthIn(max = maxWidth * 0.34f)
+                            .widthIn(max = tacticalInsetWidth)
                             .fillMaxWidth(0.34f)
                             .clip(RoundedCornerShape(5.dp))
                             .background(Color(0xE817171B))
