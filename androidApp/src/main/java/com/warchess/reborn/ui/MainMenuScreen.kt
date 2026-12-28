@@ -2,6 +2,8 @@ package com.warchess.reborn.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import com.warchess.reborn.ui.theme.*
 
 @Composable
 fun MainMenuScreen(
+    onQuickPlay: () -> Unit,
     onNewGame: () -> Unit,
     onLoadGame: () -> Unit,
     onNetworkGame: () -> Unit,
@@ -31,12 +34,13 @@ fun MainMenuScreen(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("WAR CHESS", color = Color(0xFFE7C27A), fontSize = 42.sp, fontWeight = FontWeight.Black)
             Text("Fantasy Chess", color = Color(0xFFD8C6A2), fontSize = 16.sp, fontWeight = FontWeight.Light)
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(24.dp))
+            OriginalMenuButton("ابدأ اللعب فوراً · QUICK PLAY", onQuickPlay)
             OriginalMenuButton("New Game", onNewGame)
             OriginalMenuButton("Load Game", onLoadGame)
             OriginalMenuButton("Network Game", onNetworkGame)
