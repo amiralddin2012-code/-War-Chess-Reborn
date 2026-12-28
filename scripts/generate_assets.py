@@ -83,7 +83,7 @@ def blade_y(cx,base_y,cz,width,length,thickness,color):
     quad(brb,blb,mlb,mrb,color); tri(mrb,mlb,tipb,color)
     quad(blb,bl,ml,mlb,color); quad(br,brb,mrb,mr,color)
     tri(ml,mlb,tipb,color); tri(ml,tipb,tip,color)
-    tri(mr,tip,mrb,color); tri(mr,mrb,mrb,color)
+    tri(mr,mrb,tipb,color); tri(mr,tipb,tip,color)
 
 def cape_panel(x,base,z,main,trim):
     """Two-sided cloth mantle, broad at the hem so it reads at board scale."""
