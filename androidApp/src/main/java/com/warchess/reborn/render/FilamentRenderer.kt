@@ -164,9 +164,11 @@ class FilamentRenderer(private val context: Context) {
             }
             // Prefer the engine-reported origin for the piece that made the move.
             // This avoids confusing identical pawns when several are close together.
-            val preferredOrigin = if (square == lastMove?.second && previousFactions == factionSnapshot &&
-                previousPieceMatches(lastMove.first)
-            ) lastMove.first else null
+            val preferredOrigin = lastMove?.takeIf { move ->
+                square == move.second &&
+                    previousFactions == factionSnapshot &&
+                    previousPieceMatches(move.first)
+            }?.first
             val oldSquare = if (previousFactions == factionSnapshot && previousBoard != null) {
                 preferredOrigin ?: previousBoard.indices
                     .filter(previousPieceMatches)
