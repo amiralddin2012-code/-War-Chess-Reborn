@@ -163,6 +163,19 @@ def main():
             side="white" if white else "black"
             write_glb(os.path.join(out,f"piece_{side}_{kind}.glb"))
 
+    # Thin, high-contrast square frames for selection, legal moves and last-move feedback.
+    for name,color in (
+        ("highlight_selected", (1.0, 0.72, 0.16)),
+        ("highlight_legal", (0.12, 0.88, 0.68)),
+        ("highlight_last", (0.28, 0.72, 1.0)),
+    ):
+        VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+        thickness=0.035
+        box(0.0,0.008,-0.46,0.92,0.016,thickness,color)
+        box(0.0,0.008,0.46,0.92,0.016,thickness,color)
+        box(-0.46,0.008,0.0,thickness,0.016,0.92,color)
+        box(0.46,0.008,0.0,thickness,0.016,0.92,color)
+        write_glb(os.path.join(out,name+".glb"))
     # Compatibility bundle retained for existing asset validation / tooling.
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
     order=["rook","knight","bishop","queen","king","bishop","knight","rook"]
