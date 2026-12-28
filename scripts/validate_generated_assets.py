@@ -6,7 +6,11 @@ import struct
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "androidApp", "src", "main", "assets", "models")
-FILES = ("board_arena.glb", "pieces.glb")
+FILES = ("board_arena.glb", "pieces.glb") + tuple(
+    f"piece_{side}_{kind}.glb"
+    for side in ("white", "black")
+    for kind in ("pawn", "rook", "knight", "bishop", "queen", "king")
+)
 
 
 def validate(path):
