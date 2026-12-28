@@ -81,6 +81,28 @@ class GameViewModelTest {
         assertEquals(Color.WHITE, vm.state.board[28]?.color)
         assertEquals(PieceType.PAWN, vm.state.board[35]?.type)
         assertEquals(Color.BLACK, vm.state.board[35]?.color)
+        assertEquals(1, vm.state.moveHistory.size)
+
+        vm.undo()
+
+        assertNull(vm.state.board[35])
+        assertEquals(Color.WHITE, vm.state.board[28]?.color)
+        assertTrue(vm.state.moveHistory.isEmpty())
+    }
+
+    @Test
+    fun undoRemovesTheCorrespondingMoveFromHistory() {
+        val vm = localGame()
+
+        vm.tapSquare(8)
+        vm.tapSquare(16)
+        assertEquals(1, vm.state.moveHistory.size)
+
+        vm.undo()
+
+        assertEquals(32, vm.state.board.count { it != null })
+        assertTrue(vm.state.moveHistory.isEmpty())
+        assertEquals(Color.WHITE, vm.state.turn)
     }
 
     @Test
