@@ -24,7 +24,7 @@ chmod +x gradlew
 # 3. Generate placeholder glTF (optional)
 if command -v python3 >/dev/null 2>&1; then
   echo "🎨 Generating placeholder 3D assets..."
-  python3 app/src/main/assets/scripts/generate_placeholders.py || true
+  python3 scripts/generate_assets.py
 fi
 
-echo "✅ Done. Run: ./gradlew assembleDebug"
+echo "✅ Done. Run: ./gradlew :core:allTests :androidApp:assembleDebug"
