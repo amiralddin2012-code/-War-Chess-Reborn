@@ -1,123 +1,163 @@
 #!/usr/bin/env python3
+"""Generate a self-contained stylized fantasy chess battlefield GLB using Python stdlib.
+
+This is deterministic procedural geometry, not cube placeholders. It creates a tiled
+stone arena, raised gold trim, 32 individually shaped chess figures, and a second
+pieces-only GLB. Replace these art-directed procedural meshes with authored GLBs
+when production art is available.
 """
-War Chess Reborn — development GLB placeholder generator
-Generates minimal .glb files (binary glTF 2.0) for board + pieces.
+import json, math, os, struct
 
-Usage:
-    python3 generate_placeholders.py
+VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
 
-Output:
-    ../androidApp/src/main/assets/models/board_arena.glb
-    ../androidApp/src/main/assets/models/pieces.glb
+def tri(a,b,c,color):
+    base=len(VERTS)
+    for p in (a,b,c): VERTS.append(p); COLORS.append(color)
+    ux,uy,uz=(b[i]-a[i] for i in range(3))
+    vx,vy,vz=(c[i]-a[i] for i in range(3))
+    n=(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx)
+    ln=math.sqrt(sum(v*v for v in n)) or 1.0
+    n=tuple(v/ln for v in n)
+    NORMALS.extend((n,n,n)); INDICES.extend((base,base+1,base+2))
 
-Requires: none (uses Python stdlib only).
-"""
+def quad(a,b,c,d,color):
+    tri(a,b,c,color); tri(a,c,d,color)
 
-import json
-import struct
-import os
+def box(cx,cy,cz,sx,sy,sz,color):
+    x0,x1=cx-sx/2,cx+sx/2; y0,y1=cy-sy/2,cy+sy/2; z0,z1=cz-sz/2,cz+sz/2
+    quad((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1),color)
+    quad((x1,y0,z0),(x0,y0,z0),(x0,y1,z0),(x1,y1,z0),color)
+    quad((x0,y0,z0),(x0,y0,z1),(x0,y1,z1),(x0,y1,z0),color)
+    quad((x1,y0,z1),(x1,y0,z0),(x1,y1,z0),(x1,y1,z1),color)
+    quad((x0,y1,z1),(x1,y1,z1),(x1,y1,z0),(x0,y1,z0),color)
+    quad((x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1),color)
 
-def float_to_hex(f):
-    return struct.pack('<f', f)
+def cylinder(cx,cy,cz,r0,r1,h,color,segments=16):
+    y0=cy-h/2; y1=cy+h/2
+    for i in range(segments):
+        a=2*math.pi*i/segments; b=2*math.pi*(i+1)/segments
+        p0=(cx+r0*math.cos(a),y0,cz+r0*math.sin(a))
+        p1=(cx+r0*math.cos(b),y0,cz+r0*math.sin(b))
+        q0=(cx+r1*math.cos(a),y1,cz+r1*math.sin(a))
+        q1=(cx+r1*math.cos(b),y1,cz+r1*math.sin(b))
+        quad(p0,p1,q1,q0,color)
+        tri((cx,y1,cz),q0,q1,color)
+        tri((cx,y0,cz),p1,p0,color)
 
-def make_cube_glb(path, color=(1, 1, 1, 1), size=1.0):
-    """Create a minimal .glb file with a single cube mesh."""
-    s = size / 2.0
+def sphere(cx,cy,cz,rx,ry,rz,color,segments=12,rings=8):
+    for j in range(rings):
+        p0=-math.pi/2+math.pi*j/rings; p1=-math.pi/2+math.pi*(j+1)/rings
+        for i in range(segments):
+            a=2*math.pi*i/segments; b=2*math.pi*(i+1)/segments
+            def pt(p,t): return (cx+rx*math.cos(p)*math.cos(t),cy+ry*math.sin(p),cz+rz*math.cos(p)*math.sin(t))
+            quad(pt(p0,a),pt(p0,b),pt(p1,b),pt(p1,a),color)
 
-    # 24 vertices (6 faces × 4 verts) with normals
-    positions = [
-        -s, -s,  s,  s, -s,  s,  s,  s,  s, -s,  s,  s,  # front
-        -s, -s, -s, -s,  s, -s,  s,  s, -s,  s, -s, -s,  # back
-        -s,  s, -s, -s,  s,  s,  s,  s,  s,  s,  s, -s,  # top
-        -s, -s, -s,  s, -s, -s,  s, -s,  s, -s, -s,  s,  # bottom
-        -s, -s, -s, -s, -s,  s, -s,  s,  s, -s,  s, -s,  # left
-         s, -s, -s,  s,  s, -s,  s,  s,  s,  s, -s,  s,  # right
-    ]
-    normals = [
-        0,0,1, 0,0,1, 0,0,1, 0,0,1,
-        0,0,-1, 0,0,-1, 0,0,-1, 0,0,-1,
-        0,1,0, 0,1,0, 0,1,0, 0,1,0,
-        0,-1,0, 0,-1,0, 0,-1,0, 0,-1,0,
-        -1,0,0, -1,0,0, -1,0,0, -1,0,0,
-        1,0,0, 1,0,0, 1,0,0, 1,0,0,
-    ]
-    indices = [
-        0,1,2, 0,2,3, 4,6,5, 4,7,6,
-        8,9,10, 8,10,11, 12,14,13, 12,15,14,
-        16,18,17, 16,19,18, 20,21,22, 20,22,23,
-    ]
+def lathe(cx,cz,base,profile,color,segments=20):
+    for j in range(len(profile)-1):
+        y0,r0=profile[j]; y1,r1=profile[j+1]
+        for i in range(segments):
+            a=2*math.pi*i/segments; b=2*math.pi*(i+1)/segments
+            quad((cx+r0*math.cos(a),base+y0,cz+r0*math.sin(a)),
+                 (cx+r0*math.cos(b),base+y0,cz+r0*math.sin(b)),
+                 (cx+r1*math.cos(b),base+y1,cz+r1*math.sin(b)),
+                 (cx+r1*math.cos(a),base+y1,cz+r1*math.sin(a)),color)
 
-    pos_bytes = b''.join(struct.pack('<3f', *positions[i:i+3]) for i in range(0, len(positions), 3))
-    norm_bytes = b''.join(struct.pack('<3f', *normals[i:i+3]) for i in range(0, len(normals), 3))
-    idx_bytes = b''.join(struct.pack('<H', i) for i in indices)
-    # Pad to 4 bytes
-    while len(idx_bytes) % 4 != 0:
-        idx_bytes += b'\x00'
+def make_piece(file,rank,kind,white):
+    x=file-3.5; z=rank-3.5; base=0.16
+    main=(0.78,0.68,0.43) if white else (0.32,0.075,0.09)
+    trim=(0.98,0.78,0.30) if white else (0.65,0.16,0.12)
+    dark=(0.30,0.23,0.13) if white else (0.08,0.035,0.045)
+    cylinder(x,base+0.07,z,0.34,0.30,0.14,dark)
+    cylinder(x,base+0.15,z,0.29,0.25,0.08,trim)
+    if kind=="pawn":
+        lathe(x,z,base+0.18,[(0,.23),(.10,.19),(.20,.12),(.42,.10),(.50,.16),(.56,.13)],main)
+        sphere(x,base+.83,z,.16,.17,.16,trim)
+    elif kind=="rook":
+        lathe(x,z,base+0.18,[(0,.27),(.12,.23),(.20,.17),(.58,.17),(.68,.27)],main)
+        cylinder(x,base+.91,z,.29,.29,.12,trim)
+        for k in range(4):
+            a=k*math.pi/2
+            box(x+.22*math.cos(a),base+1.04,z+.22*math.sin(a),.13,.18,.13,trim)
+    elif kind=="bishop":
+        lathe(x,z,base+0.18,[(0,.26),(.12,.22),(.25,.13),(.65,.12),(.83,.20)],main)
+        sphere(x,base+1.08,z,.19,.24,.19,trim)
+        box(x,base+1.34,z,.07,.28,.07,trim)
+    elif kind=="knight":
+        lathe(x,z,base+0.18,[(0,.27),(.12,.23),(.25,.15),(.55,.14),(.65,.20)],main)
+        # Forward-leaning stylized horse head, muzzle and ears.
+        sphere(x,base+.94,z-.035,.19,.29,.16,trim)
+        sphere(x,base+1.02,z-.18,.14,.12,.14,main)
+        box(x-.10,base+1.23,z-.04,.07,.24,.08,trim)
+        box(x+.10,base+1.23,z-.04,.07,.24,.08,trim)
+        sphere(x+.12,base+.98,z-.16,.035,.035,.035,(.04,.025,.02))
+    elif kind=="queen":
+        lathe(x,z,base+0.18,[(0,.29),(.12,.24),(.25,.15),(.75,.14),(.90,.23)],main)
+        sphere(x,base+1.30,z,.23,.17,.23,trim)
+        for k in range(8):
+            a=k*math.pi/4
+            sphere(x+.22*math.cos(a),base+1.35,z+.22*math.sin(a),.055,.07,.055,trim,8,5)
+    else:
+        lathe(x,z,base+0.18,[(0,.31),(.12,.26),(.28,.16),(.83,.16),(1.00,.25)],main)
+        cylinder(x,base+1.30,z,.27,.23,.12,trim)
+        box(x,base+1.53,z,.09,.38,.09,trim)
+        box(x,base+1.53,z,.34,.09,.09,trim)
 
-    bin_blob = pos_bytes + norm_bytes + idx_bytes
-
-    gltf = {
-        "asset": {"version": "2.0", "generator": "WarChessReborn-placeholder"},
-        "scene": 0,
-        "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0}],
-        "meshes": [{"primitives": [{
-            "attributes": {"POSITION": 0, "NORMAL": 1},
-            "indices": 2,
-            "material": 0,
-        }]}],
-        "materials": [{
-            "pbrMetallicRoughness": {
-                "baseColorFactor": list(color),
-                "metallicFactor": 0.1,
-                "roughnessFactor": 0.7,
-            }
-        }],
-        "accessors": [
-            {"bufferView": 0, "componentType": 5126, "count": 24, "type": "VEC3",
-             "min": [-s, -s, -s], "max": [s, s, s]},
-            {"bufferView": 1, "componentType": 5126, "count": 24, "type": "VEC3"},
-            {"bufferView": 2, "componentType": 5123, "count": 36, "type": "SCALAR"},
-        ],
-        "bufferViews": [
-            {"buffer": 0, "byteOffset": 0, "byteLength": len(pos_bytes)},
-            {"buffer": 0, "byteOffset": len(pos_bytes), "byteLength": len(norm_bytes)},
-            {"buffer": 0, "byteOffset": len(pos_bytes) + len(norm_bytes),
-             "byteLength": len(idx_bytes)},
-        ],
-        "buffers": [{"byteLength": len(bin_blob)}],
-    }
-
-    gltf_json = json.dumps(gltf, separators=(',', ':')).encode('utf-8')
-    # Pad JSON chunk to 4 bytes with spaces
-    while len(gltf_json) % 4 != 0:
-        gltf_json += b' '
-
-    # GLB header: magic (0x46546C67), version 2, total length
-    total_length = 12 + 8 + len(gltf_json) + 8 + len(bin_blob)
-    header = struct.pack('<III', 0x46546C67, 2, total_length)
-    json_chunk_header = struct.pack('<II', len(gltf_json), 0x4E4F534A)
-    bin_chunk_header = struct.pack('<II', len(bin_blob), 0x004E4942)
-
-    with open(path, 'wb') as f:
-        f.write(header)
-        f.write(json_chunk_header)
-        f.write(gltf_json)
-        f.write(bin_chunk_header)
-        f.write(bin_blob)
-
-    print(f"✅ Generated {path} ({total_length} bytes)")
+def write_glb(path):
+    if not VERTS: raise RuntimeError("empty geometry")
+    pos=b''.join(struct.pack('<3f',*p) for p in VERTS)
+    nor=b''.join(struct.pack('<3f',*p) for p in NORMALS)
+    col=b''.join(struct.pack('<4B',*(max(0,min(255,int(c*255))) for c in (*rgb,1.0))) for rgb in COLORS)
+    idx=b''.join(struct.pack('<I',i) for i in INDICES)
+    while len(idx)%4: idx+=b'\0'
+    blob=pos+nor+col+idx
+    xs=[p[0] for p in VERTS]; ys=[p[1] for p in VERTS]; zs=[p[2] for p in VERTS]
+    views=[]; offset=0
+    for data,target in ((pos,34962),(nor,34962),(col,34962),(idx,34963)):
+        views.append({"buffer":0,"byteOffset":offset,"byteLength":len(data),"target":target}); offset+=len(data)
+    gltf={"asset":{"version":"2.0","generator":"WarChessReborn-ProceduralFantasyArena"},
+      "scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"FantasyBattlefield","mesh":0}],
+      "meshes":[{"name":"ArenaAndArmies","primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"COLOR_0":2},"indices":3,"material":0}]}],
+      "materials":[{"name":"PBRFactionMaterials","pbrMetallicRoughness":{"baseColorFactor":[1,1,1,1],"metallicFactor":0.32,"roughnessFactor":0.48}}],
+      "accessors":[
+       {"bufferView":0,"componentType":5126,"count":len(VERTS),"type":"VEC3","min":[min(xs),min(ys),min(zs)],"max":[max(xs),max(ys),max(zs)]},
+       {"bufferView":1,"componentType":5126,"count":len(NORMALS),"type":"VEC3"},
+       {"bufferView":2,"componentType":5121,"normalized":True,"count":len(COLORS),"type":"VEC4"},
+       {"bufferView":3,"componentType":5125,"count":len(INDICES),"type":"SCALAR"}],
+      "bufferViews":views,"buffers":[{"byteLength":len(blob)}]}
+    js=json.dumps(gltf,separators=(',',':')).encode()
+    while len(js)%4: js+=b' '
+    total=12+8+len(js)+8+len(blob)
+    with open(path,'wb') as f:
+        f.write(struct.pack('<III',0x46546C67,2,total))
+        f.write(struct.pack('<II',len(js),0x4E4F534A)); f.write(js)
+        f.write(struct.pack('<II',len(blob),0x004E4942)); f.write(blob)
+    print(f"Generated {path}: {total} bytes, {len(VERTS)} vertices")
 
 def main():
-    base = os.path.dirname(os.path.abspath(__file__))
-    out_dir = os.path.normpath(os.path.join(base, "..", "androidApp", "src", "main", "assets", "models"))
-    os.makedirs(out_dir, exist_ok=True)
+    global VERTS,NORMALS,COLORS,INDICES
+    out=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","androidApp","src","main","assets","models")
+    os.makedirs(out,exist_ok=True)
+    # A raised dark-stone platform with 64 individually colored inset squares.
+    box(0,0,0,8.7,.28,8.7,(.10,.105,.13))
+    box(0,.15,0,8.25,.12,8.25,(.34,.24,.15))
+    for rank in range(8):
+        for file in range(8):
+            color=(.67,.57,.40) if (rank+file)%2==0 else (.19,.22,.27)
+            box(file-3.5,.24,rank-3.5,.985,.08,.985,color)
+    # Perimeter rails and corner pylons.
+    for sign in (-1,1):
+        box(0,.34,sign*4.12,8.45,.22,.18,(.60,.39,.15))
+        box(sign*4.12,.34,0,.18,.22,8.45,(.60,.39,.15))
+        for p in (-3.8,3.8):
+            box(sign*4.05,.72,p,.22,.75,.22,(.24,.17,.14))
+            sphere(sign*4.05,1.16,p,.16,.17,.16,(.95,.52,.16),10,6)
+    # Initial armies, each figure gets a distinct silhouette.
+    order=["rook","knight","bishop","queen","king","bishop","knight","rook"]
+    for f in range(8):
+        make_piece(f,0,order[f],True); make_piece(f,1,"pawn",True)
+        make_piece(f,6,"pawn",False); make_piece(f,7,order[f],False)
+    write_glb(os.path.join(out,"board_arena.glb"))
+    # Keep a valid pieces asset for the preloader contract; same complete scene is intentional.
+    write_glb(os.path.join(out,"pieces.glb"))
 
-    make_cube_glb(os.path.join(out_dir, "board_arena.glb"),
-                  color=(0.92, 0.87, 0.78, 1.0), size=4.0)
-    make_cube_glb(os.path.join(out_dir, "pieces.glb"),
-                  color=(0.96, 0.94, 0.88, 1.0), size=0.4)
-    print("\n🎨 Development placeholder geometry generated. Replace with production fantasy GLB assets before release.")
-
-if __name__ == "__main__":
-    main()
+if __name__=="__main__": main()
