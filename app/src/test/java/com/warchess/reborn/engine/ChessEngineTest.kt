@@ -1,0 +1,82 @@
+package com.warchess.reborn.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChessEngineTest {
+
+    @Test
+    fun initialPositionHasTwentyLegalMoves() {
+        assertEquals(20, ChessEngine().legalMoves().size)
+    }
+
+    @Test
+    fun knightUsesCorrectBoardCoordinates() {
+        val engine = ChessEngine()
+        assertEquals(setOf(16, 18), engine.legalMovesFrom(1).map { it.to }.toSet())
+    }
+
+    @Test
+    fun bishopSlidesAlongAllFourDiagonals() {
+        val engine = ChessEngine()
+        assertTrue(engine.loadFromFen("7k/8/8/8/8/8/8/2B1K3 w - - 0 1"))
+        assertEquals(
+            setOf(9, 16, 11, 20, 29, 38, 47),
+            engine.legalMovesFrom(2).map { it.to }.toSet()
+        )
+    }
+
+    @Test
+    fun castlingStartsAvailableAndMovingKingsideRookOnlyRemovesKingsideRight() {
+        val engine = ChessEngine()
+        assertTrue(engine.loadFromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"))
+        assertEquals(setOf(2, 6), engine.legalMovesFrom(4).map { it.to }.filter { it == 2 || it == 6 }.toSet())
+
+        val rookMove = engine.legalMovesFrom(7).firstOrNull { it.to == 15 }
+        assertNotNull(rookMove)
+        engine.makeMove(rookMove!!)
+        val blackKingMove = engine.legalMovesFrom(60).firstOrNull { it.to == 51 }
+        assertNotNull(blackKingMove)
+        engine.makeMove(blackKingMove!!)
+
+        val whiteKingMoves = engine.legalMovesFrom(4).map { it.to }.toSet()
+        assertFalse(6 in whiteKingMoves)
+        assertTrue(2 in whiteKingMoves)
+    }
+
+    @Test
+    fun invalidFenDoesNotDestroyCurrentPosition() {
+        val engine = ChessEngine()
+        assertFalse(engine.loadFromFen("8/8/8/8/8/8/8/8 w - - 0 1"))
+        assertEquals(32, engine.allPieces().size)
+        assertEquals(PieceType.KING, engine.pieceAt(4)?.type)
+    }
+
+    @Test
+    fun aMoveCannotCaptureTheEnemyKing() {
+        val engine = ChessEngine()
+        assertTrue(engine.loadFromFen("k7/8/8/8/8/8/8/R3K3 w - - 0 1"))
+        assertFalse(engine.legalMovesFrom(0).any { it.to == 56 })
+    }
+
+    @Test
+    fun enPassantRemovesTheCapturedPawn() {
+        val engine = ChessEngine()
+        assertTrue(engine.loadFromFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"))
+        val move = engine.legalMovesFrom(36).firstOrNull { it.to == 43 && it.isEnPassant }
+        assertNotNull(move)
+        engine.makeMove(move!!)
+        assertEquals(null, engine.pieceAt(35))
+        assertEquals(Color.WHITE, engine.pieceAt(43)?.color)
+    }
+
+    @Test
+    fun bareKingsAreInsufficientMaterial() {
+        val engine = ChessEngine()
+        assertTrue(engine.loadFromFen("4k3/8/8/8/8/8/8/4K3 w - - 0 1"))
+        assertEquals(GameStatus.DRAW_INSUFFICIENT, engine.status())
+    }
+}
