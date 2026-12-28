@@ -11,6 +11,8 @@ FILES = (
     "arena_desert.glb", "arena_enchanted_forest.glb",
     "arena_frozen_wastes.glb", "arena_graveyard.glb",
     "arena_catacombs.glb", "arena_sky_sanctum.glb",
+    "arena_jungle_sanctuaries.glb", "arena_ancient_temples.glb",
+    "arena_dragon_cave.glb", "arena_volcanic_lava.glb", "arena_ruined_castle.glb",
     "effect_fire_blast.glb", "effect_ice_shield.glb",
     "effect_holy_aura.glb", "effect_shadow_veil.glb",
     "effect_target_glow.glb", "effect_impact_burst.glb",

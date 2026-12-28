@@ -24,8 +24,14 @@ import com.warchess.reborn.ui.theme.*
 @Composable
 fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
     val s = vm.state
-    val arenaIds = listOf("desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum")
-    val arenaLabels = listOf("الصحراء", "الغابة", "الجليد", "المقبرة", "السراديب", "الحرم السماوي")
+    val arenaIds = listOf(
+        "desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum",
+        "jungle_sanctuaries", "ancient_temples", "dragon_cave", "volcanic_lava", "ruined_castle"
+    )
+    val arenaLabels = listOf(
+        "الصحراء", "الغابة المسحورة", "الأراضي الجليدية", "المقبرة", "السراديب", "الحرم السماوي",
+        "ملاذات الأدغال", "المعابد القديمة", "كهف التنين", "حمم البركان", "القلعة المدمرة"
+    )
     var arenaIndex by remember { mutableStateOf(5) }
     // The original game's two opposing armies are fixed; experimental factions are not selectable.
     val activeFactions = "white_army" to "dark_army"

@@ -166,6 +166,90 @@ def make_piece(file,rank,kind,white,faction=None):
             box(x+side*.20,base+1.25,z-.02,.055,.26,.055,trim)
             sphere(x+side*.20,base+1.39,z-.02,.065,.07,.065,dark,8,5)
 
+    # Individually art-directed silhouettes for the twelve reference-role models.
+    # Procedural meshes are not yet skeletal-rigged or hand-animated.
+    if faction == "white_army":
+        if kind == "knight":
+            # Pegasus Knight: equine head, long neck and feathered wings.
+            sphere(x,base+1.00,z-.18,.20,.27,.19,trim,16,10)
+            box(x,base+1.20,z-.18,.10,.34,.10,main)
+            for side in (-1,1):
+                for feather in range(4):
+                    box(x+side*(.28+feather*.035),base+1.05+feather*.13,z+.02,.22,.09,.16,trim)
+                sphere(x+side*.11,base+1.18,z-.29,.035,.035,.025,dark,8,5)
+            box(x,base+1.43,z-.04,.055,.22,.055,trim)
+        elif kind == "queen":
+            # Elven Queen: swept ears and tall circlet.
+            sphere(x,base+1.23,z-.04,.17,.22,.15,trim,16,10)
+            for side in (-1,1):
+                box(x+side*.25,base+1.23,z-.02,.22,.045,.055,trim)
+                box(x+side*.12,base+1.51,z-.02,.055,.34,.055,trim)
+                sphere(x+side*.12,base+1.69,z-.02,.055,.07,.055,trim,8,5)
+            cylinder(x,base+1.38,z,.23,.19,.055,dark,20)
+        elif kind == "king":
+            cylinder(x,base+1.30,z,.27,.23,.10,trim,20)
+            for k in range(5):
+                a=2*math.pi*k/5
+                sphere(x+.22*math.cos(a),base+1.42,z+.22*math.sin(a),.055,.13,.055,trim,8,5)
+            box(x,base+1.55,z,.07,.22,.07,trim)
+            box(x,base+1.59,z,.22,.07,.07,trim)
+        elif kind == "rook":
+            cylinder(x,base+1.02,z,.28,.25,.18,trim,16)
+            for k in range(8):
+                a=2*math.pi*k/8
+                box(x+.23*math.cos(a),base+1.15,z+.23*math.sin(a),.11,.20,.11,main)
+            box(x,base+.57,z-.22,.13,.34,.035,dark)
+        elif kind == "bishop":
+            sphere(x,base+1.20,z,.15,.22,.14,trim,14,9)
+            box(x,base+1.43,z,.08,.28,.08,trim)
+            box(x+.32,base+1.00,z,.055,.86,.055,dark)
+            sphere(x+.32,base+1.44,z,.12,.12,.12,trim,10,7)
+        elif kind == "pawn":
+            sphere(x,base+.94,z,.16,.17,.15,trim,14,8)
+            box(x+.30,base+1.03,z,.045,.92,.045,dark)
+            sphere(x+.30,base+1.52,z,.07,.13,.07,trim,8,5)
+    elif faction == "dark_army":
+        if kind == "knight":
+            # Skeletal war mount: skull muzzle, exposed spine and jagged mane.
+            sphere(x,base+.99,z-.20,.22,.22,.18,trim,14,9)
+            box(x,base+.85,z-.20,.28,.10,.12,dark)
+            for vertebra in range(5):
+                sphere(x,base+1.05+vertebra*.10,z+.02,.11,.08,.10,trim,8,5)
+            for side in (-1,1):
+                box(x+side*.15,base+1.28,z-.05,.055,.32,.055,trim)
+        elif kind == "queen":
+            # Dark Queen sorceress: hood, face opening and crooked staff.
+            sphere(x,base+1.20,z,.23,.28,.19,dark,16,10)
+            sphere(x,base+1.17,z-.18,.13,.17,.06,trim,12,8)
+            box(x,base+1.47,z,.08,.34,.08,dark)
+            box(x+.34,base+1.03,z,.055,1.10,.055,trim)
+            box(x+.34,base+1.58,z,.34,.07,.07,trim)
+            sphere(x+.34,base+1.72,z,.12,.12,.12,dark,10,6)
+        elif kind == "king":
+            sphere(x,base+1.20,z-.12,.18,.20,.14,trim,14,9)
+            for side in (-1,1):
+                box(x+side*.13,base+1.43,z-.10,.06,.30,.06,trim)
+                sphere(x+side*.13,base+1.60,z-.10,.06,.08,.06,dark,8,5)
+            box(x,base+1.51,z-.10,.26,.055,.07,trim)
+        elif kind == "rook":
+            cylinder(x,base+1.00,z,.29,.24,.20,dark,12)
+            for k in range(4):
+                a=k*math.pi/2
+                box(x+.22*math.cos(a),base+1.18,z+.22*math.sin(a),.13,.22,.13,trim)
+            for bar in (-1,0,1):
+                box(x+bar*.07,base+.66,z-.245,.025,.28,.025,trim)
+        elif kind == "bishop":
+            sphere(x,base+1.17,z,.18,.24,.15,dark,14,9)
+            box(x,base+1.44,z,.055,.31,.055,trim)
+            box(x-.31,base+1.03,z,.05,.92,.05,dark)
+            sphere(x-.31,base+1.50,z,.10,.11,.10,trim,8,5)
+        elif kind == "pawn":
+            sphere(x,base+.92,z-.17,.16,.18,.13,trim,12,8)
+            for rib in range(4):
+                box(x,base+.52+rib*.09,z-.22,.23-rib*.02,.035,.025,trim)
+            box(x+.29,base+1.00,z,.04,.92,.04,dark)
+            sphere(x+.29,base+1.48,z,.06,.11,.06,trim,8,5)
+
     if faction is not None and faction not in ("white_army", "dark_army"):
         # Distinct faction silhouettes and readable ornaments at board scale.
         if faction == "celestial":
@@ -244,7 +328,7 @@ def dark_stone(name):
     return {
         "desert":(.18,.105,.055), "enchanted_forest":(.035,.09,.065),
         "frozen_wastes":(.055,.105,.17), "graveyard":(.055,.055,.07),
-        "catacombs":(.045,.035,.03), "sky_sanctum":(.09,.10,.16)
+        "catacombs":(.045,.035,.03), "sky_sanctum":(.09,.10,.16), "jungle_sanctuaries":(.035,.12,.075), "ancient_temples":(.18,.14,.09), "dragon_cave":(.11,.055,.035), "volcanic_lava":(.20,.045,.018), "ruined_castle":(.12,.12,.14)
     }.get(name,(.08,.08,.09))
 
 def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
@@ -317,6 +401,28 @@ def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
                 box(px,.92,pz,.22,1.72,.24,accent)
                 box(px,.98,pz-.18,.58,.18,.12,tile_b)
                 sphere(px,1.45,pz,.18,.18,.18,tile_a,10,6)
+            elif name=="jungle_sanctuaries":
+                cylinder(px,.90,pz,.18,.13,1.65,dark_stone(name),10)
+                sphere(px,1.78,pz,.62,.48,.62,accent,12,8)
+                for vine in (-1,1):
+                    box(px+vine*.25,1.18,pz,.045,.85,.045,tile_a)
+            elif name=="ancient_temples":
+                box(px,.95,pz,.42,1.85,.42,accent)
+                box(px,1.92,pz,.72,.16,.72,tile_b)
+                sphere(px,2.12,pz,.20,.20,.20,tile_a,10,7)
+            elif name=="dragon_cave":
+                box(px,.78,pz,.42,1.40,.42,dark_stone(name))
+                for horn in (-1,1):
+                    box(px+horn*.15,1.62,pz,.08,.60,.08,accent)
+                sphere(px,1.12,pz-.25,.24,.18,.20,tile_a,10,6)
+            elif name=="volcanic_lava":
+                cylinder(px,.82,pz,.28,.18,1.45,dark_stone(name),8)
+                sphere(px,1.65,pz,.26,.34,.26,accent,10,7)
+                box(px,1.32,pz,.12,.65,.12,tile_a)
+            elif name=="ruined_castle":
+                box(px,.92,pz,.52,1.72,.48,accent)
+                box(px+side*.18,1.84,pz,.18,.36,.18,tile_b)
+                box(px,1.02,pz-.26,.18,.58,.04,dark_stone(name))
             else:
                 cylinder(px,.95,pz,.20,.12,1.85,accent,8)
                 sphere(px,1.98,pz,.22,.28,.22,tile_a,12,8)
@@ -386,6 +492,12 @@ def main():
     make_biome_arena(out,"graveyard",(.10,.10,.13),(.40,.39,.39),(.17,.18,.21),(.50,.45,.43))
     make_biome_arena(out,"catacombs",(.08,.07,.08),(.34,.26,.22),(.14,.12,.13),(.62,.32,.17))
     make_biome_arena(out,"sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
+    # Five reconstructed environments expand the selectable arena rotation to eleven.
+    make_biome_arena(out,"jungle_sanctuaries",(.035,.12,.075),(.28,.43,.22),(.08,.20,.12),(.42,.63,.24))
+    make_biome_arena(out,"ancient_temples",(.20,.15,.09),(.70,.56,.34),(.34,.25,.15),(.86,.68,.34))
+    make_biome_arena(out,"dragon_cave",(.10,.055,.035),(.34,.22,.16),(.12,.08,.07),(.72,.22,.08))
+    make_biome_arena(out,"volcanic_lava",(.16,.035,.012),(.38,.12,.045),(.12,.035,.025),(.98,.24,.025))
+    make_biome_arena(out,"ruined_castle",(.12,.12,.14),(.48,.46,.42),(.22,.23,.25),(.68,.56,.34))
     # Keep a production-ready default arena asset at the established runtime path.
     import shutil
     shutil.copyfile(os.path.join(out,"arena_sky_sanctum.glb"),os.path.join(out,"board_arena.glb"))
