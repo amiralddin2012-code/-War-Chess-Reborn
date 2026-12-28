@@ -84,6 +84,40 @@ class WarChessAudioEngine(context: Context) {
         }
     }
 
+    fun playFireBurst(pan: Float = 0f) {
+        playPcm(0.72, pan) { t ->
+            val crackle = Random.nextDouble(-1.0, 1.0) * exp(-t * 5.5)
+            val roar = sin(2.0 * PI * (95.0 - 42.0 * t) * t) * exp(-t * 3.2)
+            (crackle * 0.38 + roar * 0.62) * (1.0 - t / 0.72).coerceAtLeast(0.0)
+        }
+    }
+
+    fun playIceShatter(pan: Float = 0f) {
+        playPcm(0.58, pan) { t ->
+            val shards = Random.nextDouble(-1.0, 1.0) * exp(-t * 12.0)
+            val chime = sin(2.0 * PI * (1_450.0 + 1_800.0 * t) * t) * exp(-t * 5.0)
+            shards * 0.42 + chime * 0.38
+        }
+    }
+
+    fun playHolyChime(pan: Float = 0f) {
+        playPcm(1.35, pan) { t ->
+            val envelope = exp(-t * 2.4)
+            val bell = sin(2.0 * PI * 659.25 * t) * 0.32 +
+                sin(2.0 * PI * 987.77 * t) * 0.22 +
+                sin(2.0 * PI * 1_318.51 * t) * 0.12
+            bell * envelope
+        }
+    }
+
+    fun playShadowPulse(pan: Float = 0f) {
+        playPcm(1.1, pan) { t ->
+            val bass = sin(2.0 * PI * (72.0 - 28.0 * t) * t) * exp(-t * 2.8)
+            val texture = Random.nextDouble(-1.0, 1.0) * exp(-t * 7.0) * 0.12
+            bass * 0.65 + texture
+        }
+    }
+
     fun playBlackStorm(pan: Float = 0f) {
         var low = 0.0
         playPcm(4.0, pan) { t ->
