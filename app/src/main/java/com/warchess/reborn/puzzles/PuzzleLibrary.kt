@@ -25,7 +25,7 @@ object PuzzleLibrary {
         ),
         Puzzle(
             id = "m1_rook_a_file",
-            fen = "7k/5ppp/6K1/8/8/8/5PPP/R7 w - - 0 1",
+            fen = "7k/6p1/6K1/8/8/8/5PPP/R7 w - - 0 1",
             mateIn = 1,
             title = "🧩 كش مات من العمود",
             hint = "الملك الأبيض يغلق خانات الهروب",
@@ -41,7 +41,7 @@ object PuzzleLibrary {
         ),
         Puzzle(
             id = "m1_rook_rank_file",
-            fen = "k7/p7/1K6/8/8/8/7R/8 w - - 0 1",
+            fen = "k7/8/1K6/8/8/8/7R/8 w - - 0 1",
             mateIn = 1,
             title = "🧩 رخ يحاصر الملك",
             hint = "الرخ يهاجم الصف الثامن والملك يغلق الهروب",
