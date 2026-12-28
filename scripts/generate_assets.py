@@ -145,7 +145,7 @@ def add_warrior_armor(x, base, z, main, trim, dark, kind):
         box(x+side*.13,base+.56,z+.225,.10,.24,.055,main)
 
 
-def add_humanoid_warrior(x, base, z, main, trim, dark, kind):
+def add_humanoid_warrior(x, base, z, main, trim, dark, kind, faction=None):
     """Build a readable bipedal fantasy combatant instead of a chess-token column."""
     # Boots, greaves, articulated legs and a waist make the silhouette unmistakably humanoid.
     for side in (-1, 1):
@@ -202,7 +202,7 @@ def add_humanoid_warrior(x, base, z, main, trim, dark, kind):
         box(x,base+.94,z+.04,.36,.15,.48,trim)
         box(x,base+1.02,z+.04,.28,.07,.36,dark)
         box(x,base+.67,z-.32,.23,.22,.07,main)
-        if not dark[0] < .3:
+        if faction != "dark_army":
             # Raised Pegasus wings and forehead plume.
             for side in (-1,1):
                 for feather in range(6):
@@ -275,7 +275,7 @@ def make_piece(file,rank,kind,white,faction=None):
     cylinder(x,base+0.07,z,0.34,0.30,0.14,dark)
     cylinder(x,base+0.15,z,0.29,0.25,0.08,trim)
     # A compact plinth remains under each miniature, but the model itself is a bipedal fighter.
-    add_humanoid_warrior(x,base,z,main,trim,dark,kind)
+    add_humanoid_warrior(x,base,z,main,trim,dark,kind,faction)
 
     # Army identity is deliberately restrained: readable medieval silhouettes,
     # not the unrelated elemental/faction cosmetics used by the Reborn concept.
