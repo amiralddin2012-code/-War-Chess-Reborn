@@ -1,5 +1,6 @@
 package com.warchess.core.engine
 
+import com.warchess.reborn.engine.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
