@@ -146,7 +146,7 @@ class GameViewModel : ViewModel() {
             promotionPending = null,
             moveHistory = state.moveHistory + move.uci()
         )
-        playMoveSound(nextStatus, wasCapture)
+        playMoveSound(nextStatus, wasCapture, move)
         if ((state.autoBattle || (state.vsAI && engine.turn != state.playerColor)) && nextStatus !in terminalStatuses) {
             aiTurn()
         }
@@ -185,7 +185,7 @@ class GameViewModel : ViewModel() {
                 isThinking = false,
                 moveHistory = state.moveHistory + move.uci()
             )
-            playMoveSound(nextStatus, move.captured != null)
+            playMoveSound(nextStatus, move.captured != null, move)
             if (state.autoBattle && nextStatus !in terminalStatuses) {
                 delay(700)
                 if (generation == gameGeneration && searchedEngine === engine) aiTurn()
@@ -193,12 +193,13 @@ class GameViewModel : ViewModel() {
         }
     }
 
-    private fun playMoveSound(status: GameStatus, wasCapture: Boolean) {
+    private fun playMoveSound(status: GameStatus, wasCapture: Boolean, move: Move) {
         when {
             status == GameStatus.CHECKMATE -> sound?.invoke(
                 if (engine.turn == state.playerColor) "lose" else "win"
             )
             status == GameStatus.CHECK -> sound?.invoke("check")
+            move.promotion != null -> sound?.invoke("promotion")
             wasCapture -> sound?.invoke("capture")
             else -> sound?.invoke("move")
         }
