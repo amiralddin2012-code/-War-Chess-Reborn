@@ -89,6 +89,21 @@ class ChessEngine {
         if ('k' in rightsText) nextCastlingRights = nextCastlingRights or 4
         if ('q' in rightsText) nextCastlingRights = nextCastlingRights or 8
 
+        // A castling flag is only valid while its king and corresponding rook
+        // still occupy their original squares.
+        if ((nextCastlingRights and 1) != 0 &&
+            (parsedBoard[4]?.let { it.type == PieceType.KING && it.color == Color.WHITE } != true ||
+                parsedBoard[7]?.let { it.type == PieceType.ROOK && it.color == Color.WHITE } != true)) return false
+        if ((nextCastlingRights and 2) != 0 &&
+            (parsedBoard[4]?.let { it.type == PieceType.KING && it.color == Color.WHITE } != true ||
+                parsedBoard[0]?.let { it.type == PieceType.ROOK && it.color == Color.WHITE } != true)) return false
+        if ((nextCastlingRights and 4) != 0 &&
+            (parsedBoard[60]?.let { it.type == PieceType.KING && it.color == Color.BLACK } != true ||
+                parsedBoard[63]?.let { it.type == PieceType.ROOK && it.color == Color.BLACK } != true)) return false
+        if ((nextCastlingRights and 8) != 0 &&
+            (parsedBoard[60]?.let { it.type == PieceType.KING && it.color == Color.BLACK } != true ||
+                parsedBoard[56]?.let { it.type == PieceType.ROOK && it.color == Color.BLACK } != true)) return false
+
         val nextEnPassant = if (parts[3] == "-") {
             -1
         } else {
@@ -97,7 +112,16 @@ class ChessEngine {
             if (ep[1] != '3' && ep[1] != '6') return false
             if ((nextTurn == Color.WHITE && ep[1] != '6') ||
                 (nextTurn == Color.BLACK && ep[1] != '3')) return false
-            (ep[1] - '1') * 8 + (ep[0] - 'a')
+            val target = (ep[1] - '1') * 8 + (ep[0] - 'a')
+            val capturedSquare = if (nextTurn == Color.WHITE) target - 8 else target + 8
+            val pawnOriginSquare = if (nextTurn == Color.WHITE) target + 8 else target - 8
+            val expectedPawnColor = nextTurn.opposite()
+            if (parsedBoard[target] != null ||
+                parsedBoard[capturedSquare]?.let {
+                    it.type == PieceType.PAWN && it.color == expectedPawnColor
+                } != true ||
+                parsedBoard[pawnOriginSquare] != null) return false
+            target
         }
 
         val nextHalfMove = if (parts.size == 6) parts[4].toIntOrNull() ?: return false else 0
