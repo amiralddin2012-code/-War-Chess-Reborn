@@ -267,8 +267,13 @@ class FilamentRenderer(private val context: Context) {
             val asset = highlightAssets[key] ?: loadHighlightAsset(key) ?: return@forEach
             val pool = highlightPools.getOrPut(key) { mutableListOf() }
             val slot = used[key] ?: 0
-            val instance = pool.getOrNull(slot) ?: loader.createInstance(asset)?.also { pool.add(it) }
-                ?: return@forEach
+            val instance = if (key == "effect_impact_burst") {
+                pool.firstOrNull { candidate ->
+                    activeImpactInstances.none { active -> active.instance === candidate }
+                } ?: loader.createInstance(asset)?.also { pool.add(it) }
+            } else {
+                pool.getOrNull(slot) ?: loader.createInstance(asset)?.also { pool.add(it) }
+            } ?: return@forEach
             used[key] = slot + 1
             val transform = FloatArray(16)
             android.opengl.Matrix.setIdentityM(transform, 0)
