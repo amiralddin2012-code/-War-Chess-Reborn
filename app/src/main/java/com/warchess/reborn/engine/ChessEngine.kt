@@ -36,45 +36,82 @@ class ChessEngine {
     fun reset() = setupInitialPosition()
 
     fun loadFromFen(fen: String): Boolean {
-        try {
-            board.fill(null)
-            history.clear()
-            val parts = fen.trim().split(Regex("\\s+"))
-            if (parts.size < 4) return false
-            val rows = parts[0].split("/")
-            if (rows.size != 8) return false
-            for ((ri, row) in rows.withIndex()) {
-                var f = 0
-                val rank = 7 - ri
-                for (c in row) {
-                    if (c.isDigit()) { f += c.digitToInt(); continue }
-                    val color = if (c.isUpperCase()) Color.WHITE else Color.BLACK
-                    val type = when (c.lowercaseChar()) {
-                        'p' -> PieceType.PAWN; 'n' -> PieceType.KNIGHT
-                        'b' -> PieceType.BISHOP; 'r' -> PieceType.ROOK
-                        'q' -> PieceType.QUEEN; 'k' -> PieceType.KING
-                        else -> return false
-                    }
-                    if (f > 7) return false
-                    board[rank * 8 + f] = Piece(type, color, rank * 8 + f)
-                    f++
+        val parts = fen.trim().split(Regex("\\s+"))
+        if (parts.size != 4 && parts.size != 6) return false
+
+        val parsedBoard = arrayOfNulls<Piece>(64)
+        val rows = parts[0].split("/")
+        if (rows.size != 8) return false
+
+        for ((rowIndex, row) in rows.withIndex()) {
+            var file = 0
+            val rank = 7 - rowIndex
+            for (symbol in row) {
+                if (symbol in '1'..'8') {
+                    file += symbol.digitToInt()
+                    if (file > 8) return false
+                    continue
                 }
+                val type = when (symbol.lowercaseChar()) {
+                    'p' -> PieceType.PAWN
+                    'n' -> PieceType.KNIGHT
+                    'b' -> PieceType.BISHOP
+                    'r' -> PieceType.ROOK
+                    'q' -> PieceType.QUEEN
+                    'k' -> PieceType.KING
+                    else -> return false
+                }
+                if (file !in 0..7) return false
+                val square = rank * 8 + file
+                val color = if (symbol.isUpperCase()) Color.WHITE else Color.BLACK
+                parsedBoard[square] = Piece(type, color, square)
+                file++
             }
-            turn = if (parts[1] == "w") Color.WHITE else Color.BLACK
-            castlingRights = 0
-            if (parts[2].contains('K')) castlingRights = castlingRights or 1
-            if (parts[2].contains('Q')) castlingRights = castlingRights or 2
-            if (parts[2].contains('k')) castlingRights = castlingRights or 4
-            if (parts[2].contains('q')) castlingRights = castlingRights or 8
-            enPassantSquare = if (parts[3] == "-") -1 else {
-                val ff = "abcdefgh".indexOf(parts[3][0])
-                val rr = parts[3][1] - '1'
-                if (ff >= 0 && rr in 0..7) rr * 8 + ff else -1
-            }
-            halfMoveClock = parts.getOrNull(4)?.toIntOrNull() ?: 0
-            fullMoveNumber = parts.getOrNull(5)?.toIntOrNull() ?: 1
-            return true
-        } catch (e: Exception) { return false }
+            if (file != 8) return false
+        }
+
+        if (parsedBoard.count { it?.type == PieceType.KING && it.color == Color.WHITE } != 1 ||
+            parsedBoard.count { it?.type == PieceType.KING && it.color == Color.BLACK } != 1) return false
+
+        val nextTurn = when (parts[1]) {
+            "w" -> Color.WHITE
+            "b" -> Color.BLACK
+            else -> return false
+        }
+
+        val rightsText = parts[2]
+        if (rightsText != "-" &&
+            (rightsText.isEmpty() || rightsText.any { it !in "KQkq" } ||
+                rightsText.toSet().size != rightsText.length)) return false
+        var nextCastlingRights = 0
+        if ('K' in rightsText) nextCastlingRights = nextCastlingRights or 1
+        if ('Q' in rightsText) nextCastlingRights = nextCastlingRights or 2
+        if ('k' in rightsText) nextCastlingRights = nextCastlingRights or 4
+        if ('q' in rightsText) nextCastlingRights = nextCastlingRights or 8
+
+        val nextEnPassant = if (parts[3] == "-") {
+            -1
+        } else {
+            val ep = parts[3]
+            if (ep.length != 2 || ep[0] !in 'a'..'h' || ep[1] !in '3'..'6') return false
+            if (ep[1] != '3' && ep[1] != '6') return false
+            if ((nextTurn == Color.WHITE && ep[1] != '6') ||
+                (nextTurn == Color.BLACK && ep[1] != '3')) return false
+            (ep[1] - '1') * 8 + (ep[0] - 'a')
+        }
+
+        val nextHalfMove = if (parts.size == 6) parts[4].toIntOrNull() ?: return false else 0
+        val nextFullMove = if (parts.size == 6) parts[5].toIntOrNull() ?: return false else 1
+        if (nextHalfMove < 0 || nextFullMove < 1) return false
+
+        for (i in 0..63) board[i] = parsedBoard[i]
+        turn = nextTurn
+        castlingRights = nextCastlingRights
+        enPassantSquare = nextEnPassant
+        halfMoveClock = nextHalfMove
+        fullMoveNumber = nextFullMove
+        history.clear()
+        return true
     }
 
     fun pieceAt(sq: Int): Piece? = board[sq]
@@ -145,10 +182,14 @@ class ChessEngine {
             val target = sq + dir + df
             if (target !in 0..63) continue
             val occ = board[target]
-            if (occ != null && occ.color != p.color) addPawn(sq, target, p, occ, promoRank, out)
-            else if (target == enPassantSquare) {
+            if (occ != null && occ.color != p.color && occ.type != PieceType.KING) {
+                addPawn(sq, target, p, occ, promoRank, out)
+            } else if (occ == null && target == enPassantSquare) {
                 val capSq = if (p.color == Color.WHITE) target - 8 else target + 8
-                out.add(Move(sq, target, PieceType.PAWN, p.color, board[capSq], isEnPassant = true))
+                val captured = board[capSq]
+                if (captured?.type == PieceType.PAWN && captured.color == p.color.opposite()) {
+                    out.add(Move(sq, target, PieceType.PAWN, p.color, captured, isEnPassant = true))
+                }
             }
         }
     }
@@ -167,8 +208,9 @@ class ChessEngine {
             if (nr !in 0..7 || nf !in 0..7) continue
             val to = nr * 8 + nf
             val occ = board[to]
-            if (occ == null || occ.color != p.color)
+            if (occ == null || (occ.color != p.color && occ.type != PieceType.KING)) {
                 out.add(Move(sq, to, p.type, p.color, if (occ?.color == p.color.opposite()) occ else null))
+            }
         }
     }
 
@@ -181,7 +223,9 @@ class ChessEngine {
                 val occ = board[to]
                 if (occ == null) out.add(Move(sq, to, p.type, p.color))
                 else {
-                    if (occ.color != p.color) out.add(Move(sq, to, p.type, p.color, occ))
+                    if (occ.color != p.color && occ.type != PieceType.KING) {
+                        out.add(Move(sq, to, p.type, p.color, occ))
+                    }
                     break
                 }
                 r += dr; f += df
@@ -193,20 +237,20 @@ class ChessEngine {
         if (isKingInCheck(p.color)) return
         if (p.color == Color.WHITE && sq == 4) {
             if ((castlingRights and 1) != 0 && board[5] == null && board[6] == null &&
-                board[7]?.type == PieceType.ROOK &&
+                board[7]?.let { it.type == PieceType.ROOK && it.color == Color.WHITE } == true &&
                 !isSquareAttacked(5, Color.BLACK) && !isSquareAttacked(6, Color.BLACK))
                 out.add(Move(4, 6, PieceType.KING, p.color, isCastle = true))
             if ((castlingRights and 2) != 0 && board[3] == null && board[2] == null && board[1] == null &&
-                board[0]?.type == PieceType.ROOK &&
+                board[0]?.let { it.type == PieceType.ROOK && it.color == Color.WHITE } == true &&
                 !isSquareAttacked(3, Color.BLACK) && !isSquareAttacked(2, Color.BLACK))
                 out.add(Move(4, 2, PieceType.KING, p.color, isCastle = true))
         } else if (p.color == Color.BLACK && sq == 60) {
             if ((castlingRights and 4) != 0 && board[61] == null && board[62] == null &&
-                board[63]?.type == PieceType.ROOK &&
+                board[63]?.let { it.type == PieceType.ROOK && it.color == Color.BLACK } == true &&
                 !isSquareAttacked(61, Color.WHITE) && !isSquareAttacked(62, Color.WHITE))
                 out.add(Move(60, 62, PieceType.KING, p.color, isCastle = true))
             if ((castlingRights and 8) != 0 && board[59] == null && board[58] == null && board[57] == null &&
-                board[56]?.type == PieceType.ROOK &&
+                board[56]?.let { it.type == PieceType.ROOK && it.color == Color.BLACK } == true &&
                 !isSquareAttacked(59, Color.WHITE) && !isSquareAttacked(58, Color.WHITE))
                 out.add(Move(60, 58, PieceType.KING, p.color, isCastle = true))
         }
@@ -252,10 +296,10 @@ class ChessEngine {
 
         if (moving.type == PieceType.KING)
             castlingRights = if (moving.color == Color.WHITE) castlingRights and 0b1100 else castlingRights and 0b0011
-        if (m.from == 0 || m.to == 0) castlingRights = castlingRights and 0b1110
-        if (m.from == 7 || m.to == 7) castlingRights = castlingRights and 0b1101
-        if (m.from == 56 || m.to == 56) castlingRights = castlingRights and 0b1011
-        if (m.from == 63 || m.to == 63) castlingRights = castlingRights and 0b0111
+        if (m.from == 0 || m.to == 0) castlingRights = castlingRights and 0b1101
+        if (m.from == 7 || m.to == 7) castlingRights = castlingRights and 0b1110
+        if (m.from == 56 || m.to == 56) castlingRights = castlingRights and 0b0111
+        if (m.from == 63 || m.to == 63) castlingRights = castlingRights and 0b1011
 
         halfMoveClock = if (moving.type == PieceType.PAWN || m.captured != null) 0 else halfMoveClock + 1
         if (turn == Color.BLACK) fullMoveNumber++
@@ -321,7 +365,23 @@ class ChessEngine {
         val inCheck = isKingInCheck(turn)
         if (legal.isEmpty()) return if (inCheck) GameStatus.CHECKMATE else GameStatus.STALEMATE
         if (halfMoveClock >= 100) return GameStatus.DRAW_50MOVE
+        if (isInsufficientMaterial()) return GameStatus.DRAW_INSUFFICIENT
         return if (inCheck) GameStatus.CHECK else GameStatus.ONGOING
+
+    }
+
+    private fun isInsufficientMaterial(): Boolean {
+        val remaining = board.filterNotNull().filter { it.type != PieceType.KING }
+        if (remaining.isEmpty()) return true
+        if (remaining.any { it.type == PieceType.PAWN || it.type == PieceType.ROOK || it.type == PieceType.QUEEN }) {
+            return false
+        }
+        if (remaining.size == 1) return true
+        if (remaining.all { it.type == PieceType.BISHOP }) {
+            val squareColors = remaining.map { (it.square / 8 + it.square % 8) % 2 }.toSet()
+            return squareColors.size == 1
+        }
+        return false
     }
 
     fun isCheckmate(): Boolean {
