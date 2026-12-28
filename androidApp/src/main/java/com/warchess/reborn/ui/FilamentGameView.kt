@@ -69,6 +69,7 @@ fun FilamentGameView(
         update = {
             controller.setFlipped(flipped)
             renderer.updateBoard(board)
+            renderer.updateHighlights(selected, legalSquares, lastMove)
         },
         onRelease = { renderer.destroy() }
     )
