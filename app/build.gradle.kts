@@ -50,6 +50,8 @@ dependencies {
     implementation(libs.compose.material.icons.extended)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
     implementation(libs.filament.android)
     implementation(libs.filament.utils)
     implementation(libs.filament.gltfio)
