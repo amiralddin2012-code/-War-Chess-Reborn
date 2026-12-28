@@ -37,6 +37,8 @@ jobs:
           ls -la "$ANDROID_HOME/build-tools"
       - name: Generate development 3D assets
         run: python3 scripts/generate_assets.py
+      - name: Validate generated GLB assets
+        run: python3 scripts/validate_generated_assets.py
       - name: Compile shared Kotlin core
         run: gradle :core:compileDebugKotlinAndroid --no-daemon
       - name: Run shared engine tests
