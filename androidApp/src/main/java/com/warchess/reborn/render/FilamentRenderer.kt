@@ -190,7 +190,10 @@ class FilamentRenderer(private val context: Context) {
 
     /** Switches the loaded battlefield without recreating the Filament engine. */
     fun setArena(arenaId: String) {
-        val allowed = setOf("desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum")
+        val allowed = setOf(
+            "desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum",
+            "jungle_sanctuaries", "ancient_temples", "dragon_cave", "volcanic_lava", "ruined_castle"
+        )
         val safeId = arenaId.takeIf { it in allowed } ?: "sky_sanctum"
         val path = "arena_" + safeId + ".glb"
         if (!isAvailable || currentArena == path) return
