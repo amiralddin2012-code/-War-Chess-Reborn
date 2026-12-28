@@ -7,6 +7,8 @@ import com.google.android.filament.*
 import com.google.android.filament.android.UiHelper
 import com.google.android.filament.gltfio.AssetLoader
 import com.google.android.filament.gltfio.FilamentAsset
+import com.google.android.filament.gltfio.FilamentInstance
+import com.warchess.reborn.engine.Piece
 import com.google.android.filament.gltfio.ResourceLoader
 import com.google.android.filament.gltfio.UbershaderProvider
 import com.google.android.filament.utils.Utils
@@ -32,6 +34,9 @@ class FilamentRenderer(private val context: Context) {
     private var assetLoader: AssetLoader? = null
     private var resourceLoader: ResourceLoader? = null
     private var boardAsset: FilamentAsset? = null
+    private val pieceAssets = linkedMapOf<String, FilamentAsset>()
+    private val piecePools = linkedMapOf<String, MutableList<FilamentInstance>>()
+    private val activePieceInstances = mutableListOf<FilamentInstance>()
     private var indirectLight: IndirectLight? = null
     private var cameraController: CameraController? = null
     private var fallbackOrbit = true
@@ -90,6 +95,53 @@ class FilamentRenderer(private val context: Context) {
     fun setCameraController(controller: CameraController) {
         cameraController = controller
         fallbackOrbit = false
+    }
+
+    /** Synchronizes independent Filament instances with the authoritative chess-engine board. */
+    fun updateBoard(board: List<Piece?>) {
+        if (!isAvailable) return
+        val e = engine ?: return
+        val s = scene ?: return
+        val loader = assetLoader ?: return
+
+        activePieceInstances.forEach { s.removeEntities(it.entities) }
+        activePieceInstances.clear()
+        val used = mutableMapOf<String, Int>()
+
+        board.forEachIndexed { square, piece ->
+            if (piece == null) return@forEachIndexed
+            val key = "piece_" + piece.color.name.lowercase() + "_" + piece.type.name.lowercase()
+            val asset = pieceAssets[key] ?: loadPieceAsset(key) ?: return@forEachIndexed
+            val pool = piecePools.getOrPut(key) { mutableListOf() }
+            val slot = used[key] ?: 0
+            val instance = pool.getOrNull(slot) ?: loader.createInstance(asset)?.also { pool.add(it) }
+                ?: return@forEachIndexed
+            used[key] = slot + 1
+
+            val file = square % 8
+            val rank = square / 8
+            val transform = FloatArray(16)
+            android.opengl.Matrix.setIdentityM(transform, 0)
+            android.opengl.Matrix.translateM(transform, 0, file - 3.5f, PIECE_BOARD_OFFSET_Y, rank - 3.5f)
+            e.transformManager.setTransform(e.transformManager.getInstance(instance.root), transform)
+            s.addEntities(instance.entities)
+            activePieceInstances += instance
+        }
+    }
+
+    private fun loadPieceAsset(key: String): FilamentAsset? {
+        val loader = assetLoader ?: return null
+        val resources = resourceLoader ?: return null
+        return try {
+            val bytes = context.assets.open("models/" + key + ".glb").use { it.readBytes() }
+            val asset = loader.createAsset(ByteBuffer.wrap(bytes)) ?: return null
+            resources.asyncBeginLoad(asset)
+            pieceAssets[key] = asset
+            asset
+        } catch (t: Throwable) {
+            android.util.Log.e(TAG, "Unable to load independent piece model: " + key, t)
+            null
+        }
     }
 
     private fun buildProceduralLighting() {
@@ -154,6 +206,11 @@ class FilamentRenderer(private val context: Context) {
         uiHelper = null
         resourceLoader?.asyncCancelLoad()
         resourceLoader?.evictResourceData()
+        activePieceInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
+        activePieceInstances.clear()
+        pieceAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
+        pieceAssets.clear()
+        piecePools.clear()
         boardAsset?.let { asset ->
             scene?.removeEntities(asset.entities)
             scene?.removeEntities(asset.lightEntities)
@@ -193,5 +250,5 @@ class FilamentRenderer(private val context: Context) {
         cameraController = null
     }
 
-    companion object { private const val TAG = "FilamentRenderer" }
+    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f }
 }
