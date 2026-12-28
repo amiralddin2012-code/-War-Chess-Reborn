@@ -192,6 +192,71 @@ def write_glb(path):
         f.write(struct.pack('<II',len(blob),0x004E4942)); f.write(blob)
     print(f"Generated {path}: {total} bytes, {len(VERTS)} vertices")
 
+
+def make_biome_arena(name, floor_color, tile_a, tile_b, accent):
+    global VERTS,NORMALS,COLORS,INDICES
+    VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+    box(0,0,0,8.9,.30,8.9,floor_color)
+    box(0,.16,0,8.38,.10,8.38,accent)
+    for rank in range(8):
+        for file in range(8):
+            color=tile_a if (rank+file)%2==0 else tile_b
+            box(file-3.5,.25,rank-3.5,.985,.08,.985,color)
+    for sign in (-1,1):
+        box(0,.36,sign*4.18,8.55,.22,.18,accent)
+        box(sign*4.18,.36,0,.18,.22,8.55,accent)
+    # Biome landmarks frame the battlefield without obstructing the 8x8 board.
+    for sign in (-1,1):
+        for pos in (-3.65,3.65):
+            px=sign*4.55
+            if name in ("frozen_wastes","sky_sanctum"):
+                cylinder(px,.70,pos,.22,.12,1.15,accent,6)
+                sphere(px,1.36,pos,.16,.22,.16,tile_a,8,6)
+            elif name in ("graveyard","catacombs"):
+                box(px,.72,pos,.34,1.15,.34,accent)
+                sphere(px,.96,pos,.20,.18,.20,tile_a,10,6)
+            elif name=="enchanted_forest":
+                cylinder(px,.72,pos,.16,.10,1.2,accent,8)
+                sphere(px,1.48,pos,.48,.42,.48,tile_a,10,6)
+            elif name=="desert":
+                cylinder(px,.62,pos,.30,.18,.95,accent,8)
+                sphere(px,1.15,pos,.25,.18,.25,tile_a,10,6)
+            else:
+                cylinder(px,.72,pos,.20,.12,1.15,accent,8)
+                sphere(px,1.42,pos,.22,.24,.22,tile_a,10,6)
+    write_glb(os.path.join(out,"arena_"+name+".glb"))
+
+def make_combat_effect(name, color, secondary):
+    global VERTS,NORMALS,COLORS,INDICES
+    VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+    if name in ("fire_blast","impact_burst"):
+        for k in range(12):
+            a=2*math.pi*k/12
+            x=.32*math.cos(a); z=.32*math.sin(a)
+            box(x,.16,z,.12,.42,.12,color)
+            sphere(x*1.35,.20,z*1.35,.10,.10,.10,secondary,8,5)
+        cylinder(0,.05,0,.48,.38,.08,secondary,24)
+    elif name=="ice_shield":
+        cylinder(0,.10,0,.48,.48,.10,color,24)
+        for k in range(8):
+            a=2*math.pi*k/8
+            x=.38*math.cos(a); z=.38*math.sin(a)
+            box(x,.34,z,.10,.58,.10,secondary)
+    elif name=="holy_aura":
+        cylinder(0,.05,0,.48,.48,.035,color,32)
+        sphere(0,.20,0,.34,.12,.34,secondary,16,8)
+    elif name=="shadow_veil":
+        cylinder(0,.06,0,.46,.32,.08,color,24)
+        for k in range(8):
+            a=2*math.pi*k/8
+            sphere(.30*math.cos(a),.25,.30*math.sin(a),.14,.28,.14,secondary,10,6)
+    else:
+        cylinder(0,.04,0,.46,.46,.05,color,32)
+        for k in range(8):
+            a=2*math.pi*k/8
+            box(.42*math.cos(a),.05,.42*math.sin(a),.10,.08,.10,secondary)
+    write_glb(os.path.join(out,"effect_"+name+".glb"))
+
 def main():
     global VERTS,NORMALS,COLORS,INDICES
     out=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","androidApp","src","main","assets","models")
@@ -212,6 +277,24 @@ def main():
             sphere(sign*4.05,1.16,p,.16,.17,.16,(.95,.52,.16),10,6)
     # Keep the arena mesh independent from all chess figures.
     write_glb(os.path.join(out,"board_arena.glb"))
+
+    # Six complete biome arena variants, each with a distinct palette and landmarks.
+    make_biome_arena("desert",(.30,.19,.10),(.78,.59,.32),(.39,.27,.17),(.80,.48,.17))
+    make_biome_arena("enchanted_forest",(.05,.13,.10),(.31,.48,.28),(.10,.23,.17),(.45,.67,.29))
+    make_biome_arena("frozen_wastes",(.12,.20,.29),(.67,.81,.91),(.25,.39,.53),(.47,.80,.96))
+    make_biome_arena("graveyard",(.10,.10,.13),(.40,.39,.39),(.17,.18,.21),(.50,.45,.43))
+    make_biome_arena("catacombs",(.08,.07,.08),(.34,.26,.22),(.14,.12,.13),(.62,.32,.17))
+    make_biome_arena("sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
+    # Keep a production-ready default arena asset at the established runtime path.
+    make_biome_arena("sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
+    os.replace(os.path.join(out,"arena_sky_sanctum.glb"),os.path.join(out,"board_arena.glb"))
+    # Elemental combat meshes are authored as reusable board-space VFX assets.
+    make_combat_effect("fire_blast",(.95,.18,.035),(1.0,.62,.08))
+    make_combat_effect("ice_shield",(.18,.65,.95),(.76,.95,1.0))
+    make_combat_effect("holy_aura",(1.0,.75,.18),(1.0,.94,.62))
+    make_combat_effect("shadow_veil",(.10,.06,.18),(.48,.18,.78))
+    make_combat_effect("target_glow",(.08,.88,.68),(.62,1.0,.88))
+    make_combat_effect("impact_burst",(.95,.40,.08),(1.0,.82,.32))
 
     # Export twelve reusable, origin-centred models. Android creates one Filament
     # instance per live chess piece, so every figure can move independently.
