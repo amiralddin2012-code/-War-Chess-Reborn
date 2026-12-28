@@ -79,20 +79,22 @@ class ChessEngineTest {
         assertTrue(engine.loadFromFen("4k3/8/8/8/8/8/8/4K3 w - - 0 1"))
         assertEquals(GameStatus.DRAW_INSUFFICIENT, engine.status())
     } 
-    @Test
-    fun everyPublishedPuzzleHasAValidatedFirstMove() {
-        for (puzzle in PuzzleLibrary.all) {
-            val engine = ChessEngine()
-            assertTrue("${puzzle.id}: invalid FEN", engine.loadFromFen(puzzle.fen))
-            val firstUci = puzzle.solutionUci.firstOrNull()
-            assertNotNull("${puzzle.id}: missing solution", firstUci)
-            val move = engine.legalMoves().firstOrNull { it.uci() == firstUci }
-            assertNotNull("${puzzle.id}: first move is illegal", move)
-            assertNotNull(
-                "${puzzle.id}: first move does not force mate in ${puzzle.mateIn}",
-                PuzzleValidator.verifyMove(engine, move!!, puzzle.mateIn)
-            )
-        }
-    }
+    @Test fun puzzleRookCornerIsValid() = validatePuzzle("m1_rook_corner")
+    @Test fun puzzleRookCentralIsValid() = validatePuzzle("m1_rook_central")
+    @Test fun puzzleRookAFileIsValid() = validatePuzzle("m1_rook_a_file")
+    @Test fun puzzleRookHFileIsValid() = validatePuzzle("m1_rook_h_file")
+    @Test fun puzzleRookRankFileIsValid() = validatePuzzle("m1_rook_rank_file")
+    @Test fun puzzleSmotheredIsValid() = validatePuzzle("m1_smothered")
 
+    private fun validatePuzzle(id: String) {
+        val puzzle = PuzzleLibrary.byId(id) ?: throw AssertionError("$id: puzzle not found")
+        val engine = ChessEngine()
+        if (!engine.loadFromFen(puzzle.fen)) throw AssertionError("$id: invalid FEN")
+        val firstUci = puzzle.solutionUci.firstOrNull() ?: throw AssertionError("$id: no solution")
+        val move = engine.legalMoves().firstOrNull { it.uci() == firstUci }
+            ?: throw AssertionError("$id: illegal first move $firstUci")
+        val line = PuzzleValidator.verifyMove(engine, move, puzzle.mateIn)
+            ?: throw AssertionError("$id: $firstUci does not force mate in ${puzzle.mateIn}")
+        if (line.firstOrNull() != firstUci) throw AssertionError("$id: validator returned unexpected line $line")
+    }
 }
