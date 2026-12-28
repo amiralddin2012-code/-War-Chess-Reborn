@@ -387,9 +387,11 @@ class FilamentRenderer(private val context: Context) {
                     transform, 0, idle.file, PIECE_BOARD_OFFSET_Y + breathing, idle.rank
                 )
                 android.opengl.Matrix.rotateM(transform, 0, sway, 0f, 1f, 0f)
-                filamentEngine?.transformManager?.setTransform(
-                    filamentEngine.transformManager.getInstance(idle.instance.root), transform
-                )
+                filamentEngine?.let { activeEngine ->
+                    activeEngine.transformManager.setTransform(
+                        activeEngine.transformManager.getInstance(idle.instance.root), transform
+                    )
+                }
             }
         }
         if (activeImpactInstances.isNotEmpty()) {
