@@ -10,7 +10,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -29,7 +32,19 @@ import kotlin.random.Random
 class WarChessAudioEngine(context: Context) {
     private val appContext = context.applicationContext
     private val sampleRate = 44_100
-    private val executor = Executors.newCachedThreadPool()
+    // Bound synthesis concurrency and queued work. A burst of captures must not
+    // create dozens of threads or allocate unbounded PCM buffers on older phones.
+    private val executor = ThreadPoolExecutor(
+        2,
+        3,
+        30L,
+        TimeUnit.SECONDS,
+        ArrayBlockingQueue(24),
+        ThreadFactory { task ->
+            Thread(task, "WarChess-Audio").apply { isDaemon = true }
+        },
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activeTracks = ConcurrentHashMap.newKeySet<AudioTrack>()
     private val activePlayers = ConcurrentHashMap.newKeySet<MediaPlayer>()
@@ -218,7 +233,7 @@ class WarChessAudioEngine(context: Context) {
                 bytes[offset + 2] = r.toByte()
                 bytes[offset + 3] = (r shr 8).toByte()
             }
-            if (released) return@execute
+            if (released || activeTracks.size >= MAX_ACTIVE_TRACKS) return@execute
             var track: AudioTrack? = null
             try {
                 val minBuffer = AudioTrack.getMinBufferSize(
@@ -279,5 +294,6 @@ class WarChessAudioEngine(context: Context) {
 
     companion object {
         private const val TAG = "WarChessAudio"
+        private const val MAX_ACTIVE_TRACKS = 8
     }
 }
