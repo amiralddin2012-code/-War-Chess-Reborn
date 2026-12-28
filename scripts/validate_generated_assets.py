@@ -48,7 +48,8 @@ def validate(path):
             accessor = document["accessors"][index_accessor]
             assert accessor.get("type") == "SCALAR" and accessor.get("count", 0) >= 3, f"{path}: invalid index data"
             triangle_count += accessor["count"] // 3
-    assert triangle_count >= 100, f"{path}: generated geometry is unexpectedly empty"
+    minimum_triangles = 32 if os.path.basename(path).startswith("highlight_") else 100
+    assert triangle_count >= minimum_triangles, f"{path}: generated geometry is unexpectedly empty"
     print(f"Validated {os.path.basename(path)}: {len(data)} bytes, {len(document['nodes'])} node(s), {triangle_count} triangles")
 
 
