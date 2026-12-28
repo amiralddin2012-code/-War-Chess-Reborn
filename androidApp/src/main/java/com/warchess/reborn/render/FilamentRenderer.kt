@@ -366,17 +366,28 @@ class FilamentRenderer(private val context: Context) {
                 val animation = iterator.next()
                 val raw = ((now - animation.startedAtNanos).toFloat() / PIECE_MOVE_DURATION_NANOS).coerceIn(0f, 1f)
                 val eased = raw * raw * (3f - 2f * raw)
-                val lift = sin(raw * Math.PI).toFloat() * PIECE_MOVE_LIFT
+                // A chess move is staged as a readable, weighty arc rather than a
+                // straight translation: anticipation at take-off, a lifted travel
+                // arc, then a short controlled landing settle.
+                val arc = sin(raw * Math.PI).toFloat().coerceAtLeast(0f)
+                val lift = arc * PIECE_MOVE_LIFT
                 val file = animation.fromFile + (animation.toFile - animation.fromFile) * eased
                 val rank = animation.fromRank + (animation.toRank - animation.fromRank) * eased
                 val transform = animation.transform
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(transform, 0, file, PIECE_BOARD_OFFSET_Y + lift, rank)
-                // Apply the brief attack/landing turn before committing the transform.
-                // Previously the matrix was rotated after setTransform, so the sway
-                // was calculated but never reached Filament.
-                val attackSway = sin(raw * Math.PI).toFloat() * 8.0f
-                android.opengl.Matrix.rotateM(transform, 0, attackSway, 0f, 1f, 0f)
+                val travelAngle = Math.toDegrees(
+                    kotlin.math.atan2(
+                        (animation.toRank - animation.fromRank).toDouble(),
+                        (animation.toFile - animation.fromFile).toDouble()
+                    )
+                ).toFloat()
+                val attackSway = sin(raw * 2.0 * Math.PI).toFloat() * 7.0f
+                val bank = sin(raw * Math.PI).toFloat() * 5.0f
+                val landingPulse = 1.0f + arc * 0.045f
+                android.opengl.Matrix.rotateM(transform, 0, travelAngle + attackSway, 0f, 1f, 0f)
+                android.opengl.Matrix.rotateM(transform, 0, bank, 0f, 0f, 1f)
+                android.opengl.Matrix.scaleM(transform, 0, landingPulse, 1.0f - arc * 0.025f, landingPulse)
                 engine?.let { filamentEngine ->
                     filamentEngine.transformManager.setTransform(
                         filamentEngine.transformManager.getInstance(animation.instance.root), transform
@@ -415,8 +426,11 @@ class FilamentRenderer(private val context: Context) {
                 val raw = ((frameTimeNanos - animation.startedAtNanos).toFloat() /
                     IMPACT_DURATION_NANOS).coerceIn(0f, 1f)
                 val eased = raw * raw * (3f - 2f * raw)
-                val scale = 0.28f + eased * 1.55f
-                val lift = sin(raw * Math.PI).toFloat() * 0.16f
+                // Expanding impact pulse with a slight rebound: the ring grows
+                // quickly, eases, and settles instead of scaling linearly.
+                val pulse = sin(raw * Math.PI).toFloat().coerceAtLeast(0f)
+                val scale = 0.22f + pulse * 1.48f
+                val lift = pulse * 0.20f
                 val transform = animation.transform
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(
