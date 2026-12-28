@@ -87,7 +87,7 @@ class ChessEngineTest {
 
     @Test fun kiwipetePositionMatchesReferencePerft() {
         val engine = ChessEngine()
-        assertTrue(engine.loadFromFen("r3k2r/p1ppqpb1/bn2pnp1/2pPp3/1p2P3/2N2N2/PPQBBPPP/R3K2R w KQkq - 0 1"))
+        assertTrue(engine.loadFromFen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"))
         assertEquals(48L, perft(engine, 1))
         assertEquals(2039L, perft(engine, 2))
     }
