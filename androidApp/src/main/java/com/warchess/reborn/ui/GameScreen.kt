@@ -153,7 +153,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     )
                     // Reference-style tactical 2D inset: compact, framed, and live.
                     Column(
-                        modifier = Modifier.align(Alignment.TopRight)
+                        modifier = Modifier.align(Alignment.TopEnd)
                             .padding(8.dp)
                             .widthIn(max = tacticalInsetWidth)
                             .fillMaxWidth(0.58f)
