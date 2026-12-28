@@ -73,6 +73,19 @@ class ChessEngineTest {
     }
 
     @Test
+    fun fenRejectsCastlingRightsWithoutOriginalRook() {
+        val engine = ChessEngine()
+        assertFalse(engine.loadFromFen("4k3/8/8/8/8/8/8/4K3 w K - 0 1"))
+        assertEquals(32, ChessEngine().allPieces().size)
+    }
+
+    @Test
+    fun fenRejectsEnPassantWithoutTheJustAdvancedPawn() {
+        val engine = ChessEngine()
+        assertFalse(engine.loadFromFen("4k3/8/8/8/8/8/8/4K3 w - d6 0 1"))
+    }
+
+    @Test
     fun aMoveCannotCaptureTheEnemyKing() {
         val engine = ChessEngine()
         assertTrue(engine.loadFromFen("k7/8/8/8/8/8/8/R3K3 w - - 0 1"))
