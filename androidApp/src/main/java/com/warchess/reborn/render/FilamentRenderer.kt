@@ -1,5 +1,6 @@
 package com.warchess.reborn.render
 
+import android.app.ActivityManager
 import android.content.Context
 import android.view.Surface
 import android.view.SurfaceView
@@ -74,6 +75,8 @@ class FilamentRenderer(private val context: Context) {
     private var indirectLight: IndirectLight? = null
     private var cameraController: CameraController? = null
     private var fallbackOrbit = true
+    private var targetFrameIntervalNanos = 16_666_667L
+    private var lastRenderedFrameNanos = 0L
 
     fun initialize(surfaceView: SurfaceView): Boolean = try {
         Utils.init()
@@ -81,9 +84,20 @@ class FilamentRenderer(private val context: Context) {
         engine = e
         renderer = e.createRenderer()
         scene = e.createScene()
+        val memoryInfo = ActivityManager.MemoryInfo()
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.getMemoryInfo(memoryInfo)
+        // Keep the GPU workload proportional to device memory. Filament remains
+        // the sole 3D renderer; Compose handles controls and the KMP core owns rules.
+        val totalRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+        targetFrameIntervalNanos = when {
+            totalRamGb < 3.5 -> 33_333_333L
+            totalRamGb < 6.5 -> 22_222_222L
+            else -> 16_666_667L
+        }
         view = e.createView().apply {
             scene = this@FilamentRenderer.scene
-            isPostProcessingEnabled = true
+            isPostProcessingEnabled = totalRamGb >= 3.5
             antiAliasing = View.AntiAliasing.FXAA
         }
 
@@ -358,6 +372,12 @@ class FilamentRenderer(private val context: Context) {
         val r = renderer ?: return
         val v = view ?: return
         val sc = swapChain ?: return
+        // Adaptive frame pacing prevents the render loop from spending GPU time
+        // above the device's memory-based budget when Choreographer ticks faster.
+        if (lastRenderedFrameNanos != 0L &&
+            frameTimeNanos - lastRenderedFrameNanos < targetFrameIntervalNanos
+        ) return
+        lastRenderedFrameNanos = frameTimeNanos
         resourceLoader?.asyncUpdateLoad()
         if (pieceMoveAnimations.isNotEmpty()) {
             val now = frameTimeNanos
@@ -471,6 +491,7 @@ class FilamentRenderer(private val context: Context) {
 
     fun destroy() {
         isAvailable = false
+        lastRenderedFrameNanos = 0L
         uiHelper?.detach()
         uiHelper = null
         resourceLoader?.asyncCancelLoad()
