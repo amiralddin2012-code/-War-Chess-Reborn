@@ -62,11 +62,28 @@ def lathe(cx,cz,base,profile,color,segments=20):
                  (cx+r1*math.cos(b),base+y1,cz+r1*math.sin(b)),
                  (cx+r1*math.cos(a),base+y1,cz+r1*math.sin(a)),color)
 
-def make_piece(file,rank,kind,white):
+
+FACTIONS = {
+    "celestial": ((0.86,0.78,0.57),(1.00,0.88,0.42),(0.34,0.25,0.14)),
+    "emerald": ((0.16,0.43,0.29),(0.46,0.88,0.55),(0.05,0.16,0.12)),
+    "frostborn": ((0.48,0.68,0.79),(0.82,0.96,1.00),(0.12,0.23,0.34)),
+    "royal": ((0.52,0.31,0.15),(0.94,0.70,0.25),(0.20,0.10,0.07)),
+    "stormweaver": ((0.23,0.31,0.55),(0.38,0.84,1.00),(0.07,0.10,0.24)),
+    "bone": ((0.64,0.61,0.52),(0.90,0.86,0.72),(0.18,0.16,0.14)),
+    "crimson": ((0.39,0.035,0.07),(0.90,0.12,0.16),(0.12,0.015,0.025)),
+    "shadow": ((0.13,0.12,0.22),(0.48,0.30,0.78),(0.025,0.02,0.06)),
+    "plague": ((0.27,0.34,0.12),(0.65,0.78,0.24),(0.08,0.12,0.025)),
+    "infernal": ((0.25,0.035,0.035),(0.95,0.24,0.07),(0.08,0.01,0.015)),
+}
+
+def make_piece(file,rank,kind,white,faction=None):
     x=file-3.5; z=rank-3.5; base=0.16
-    main=(0.78,0.68,0.43) if white else (0.32,0.075,0.09)
-    trim=(0.98,0.78,0.30) if white else (0.65,0.16,0.12)
-    dark=(0.30,0.23,0.13) if white else (0.08,0.035,0.045)
+    if faction is not None:
+        main,trim,dark=FACTIONS[faction]
+    else:
+        main=(0.78,0.68,0.43) if white else (0.32,0.075,0.09)
+        trim=(0.98,0.78,0.30) if white else (0.65,0.16,0.12)
+        dark=(0.30,0.23,0.13) if white else (0.08,0.035,0.045)
     cylinder(x,base+0.07,z,0.34,0.30,0.14,dark)
     cylinder(x,base+0.15,z,0.29,0.25,0.08,trim)
     if kind=="pawn":
