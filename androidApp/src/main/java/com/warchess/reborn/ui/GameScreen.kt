@@ -1,8 +1,13 @@
 package com.warchess.reborn.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Undo
@@ -14,12 +19,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.warchess.reborn.engine.Color as PieceColor
 import com.warchess.reborn.engine.GameStatus
+import com.warchess.reborn.engine.Piece
 import com.warchess.reborn.engine.PieceType
 import com.warchess.reborn.game.GameViewModel
 import com.warchess.reborn.ui.theme.*
+
+private enum class BoardDisplayMode { BOTH, THREE_D, TWO_D }
 
 @Composable
 fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
@@ -33,151 +43,170 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
         "ملاذات الأدغال", "المعابد القديمة", "كهف التنين", "حمم البركان", "القلعة المدمرة"
     )
     var arenaIndex by remember { mutableStateOf(5) }
-    // The original game's two opposing armies are fixed; experimental factions are not selectable.
+    var boardMode by remember { mutableStateOf(BoardDisplayMode.BOTH) }
     val activeFactions = "white_army" to "dark_army"
+    val flipped = s.vsAI && s.playerColor == PieceColor.BLACK
     val statusText = when (s.status) {
         GameStatus.CHECK -> "⚠ كش!"
         GameStatus.CHECKMATE -> if (s.turn == s.playerColor) "✖ خسرت" else "★ فزت!"
         GameStatus.STALEMATE -> "تعادل"
         GameStatus.DRAW_50MOVE -> "تعادل 50 نقلة"
+        GameStatus.DRAW_INSUFFICIENT -> "تعادل: قطع غير كافية"
         else -> if (s.isThinking) "🤖 يفكر..." else if (s.turn == s.playerColor) "🔵 دورك" else "🔴 دور الخصم"
     }
+
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .background(Brush.radialGradient(listOf(PurpleMid, PurpleDeep)))
     ) {
         val compact = maxWidth < 680.dp
-        if (compact) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(if (compact) 8.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(42.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("WAR CHESS REBORN", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.Black)
-                        Text(statusText, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { vm.undo() }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                            Icon(Icons.Default.Undo, contentDescription = "تراجع", tint = Gold)
-                        }
-                        OutlinedButton(onClick = onExit, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
-                            Icon(Icons.Default.ExitToApp, contentDescription = "خروج", tint = Danger)
-                        }
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("WAR CHESS REBORN", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text(statusText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(
-                        onClick = { arenaIndex = (arenaIndex + 1) % arenaIds.size },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
-                    ) { Text("الساحة: ${arenaLabels[arenaIndex]}", fontSize = 10.sp, maxLines = 1) }
-                }
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .padding(2.dp)
-                ) {
-                    FilamentGameView(
-                        modifier = Modifier.fillMaxSize(),
-                        flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
-                        board = s.board,
-                        selected = s.selected,
-                        legalSquares = s.highlights,
-                        lastMove = s.lastMove,
-                        arenaId = arenaIds[arenaIndex],
-                        whiteFaction = activeFactions.first,
-                        blackFaction = activeFactions.second,
-                        onSquareTap = vm::tapSquare
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp, max = 54.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.4f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("النقلات: ${s.moveHistory.takeLast(3).joinToString("  ")}", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp, maxLines = 2, modifier = Modifier.weight(1f))
-                    Text("${s.moveHistory.size}", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        onClick = { vm.undo() },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) { Icon(Icons.Default.Undo, contentDescription = "تراجع", tint = Gold) }
+                    OutlinedButton(
+                        onClick = onExit,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) { Icon(Icons.Default.ExitToApp, contentDescription = "خروج", tint = Danger) }
                 }
             }
-        } else {
+
+            // Both boards are live views of the exact same GameViewModel position.
+            Text("طريقة عرض الرقعتين", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .padding(4.dp)
-                ) {
-                    FilamentGameView(
-                        modifier = Modifier.fillMaxSize(),
-                        flipped = s.vsAI && s.playerColor == com.warchess.reborn.engine.Color.BLACK,
-                        board = s.board,
-                        selected = s.selected,
-                        legalSquares = s.highlights,
-                        lastMove = s.lastMove,
-                        arenaId = arenaIds[arenaIndex],
-                        whiteFaction = activeFactions.first,
-                        blackFaction = activeFactions.second,
-                        onSquareTap = vm::tapSquare
-                    )
+                BoardModeButton("2D + 3D", boardMode == BoardDisplayMode.BOTH, Modifier.weight(1f)) {
+                    boardMode = BoardDisplayMode.BOTH
                 }
-                Spacer(Modifier.width(16.dp))
-                Column(
-                    modifier = Modifier.width(240.dp).fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                BoardModeButton("3D فقط", boardMode == BoardDisplayMode.THREE_D, Modifier.weight(1f)) {
+                    boardMode = BoardDisplayMode.THREE_D
+                }
+                BoardModeButton("2D فقط", boardMode == BoardDisplayMode.TWO_D, Modifier.weight(1f)) {
+                    boardMode = BoardDisplayMode.TWO_D
+                }
+            }
+
+            OutlinedButton(
+                onClick = { arenaIndex = (arenaIndex + 1) % arenaIds.size },
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text("ساحة القتال: ${arenaLabels[arenaIndex]}", fontSize = 12.sp, maxLines = 1)
+            }
+
+            if (compact) {
+                if (boardMode != BoardDisplayMode.TWO_D) {
+                    BoardPanel(title = "الرقعة ثلاثية الأبعاد · 3D") {
+                        FilamentGameView(
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                            flipped = flipped,
+                            board = s.board,
+                            selected = s.selected,
+                            legalSquares = s.highlights,
+                            lastMove = s.lastMove,
+                            arenaId = arenaIds[arenaIndex],
+                            whiteFaction = activeFactions.first,
+                            blackFaction = activeFactions.second,
+                            onSquareTap = vm::tapSquare
+                        )
+                    }
+                }
+                if (boardMode != BoardDisplayMode.THREE_D) {
+                    BoardPanel(title = "الرقعة المسطحة · 2D") {
+                        ChessBoard2D(
+                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                            board = s.board,
+                            selected = s.selected,
+                            legalSquares = s.highlights,
+                            lastMove = s.lastMove,
+                            flipped = flipped,
+                            onSquareTap = vm::tapSquare
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Column {
-                        Text("WAR CHESS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                        Text("REBORN", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { arenaIndex = (arenaIndex + 1) % arenaIds.size },
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
-                        ) { Text("ساحة القتال: ${arenaLabels[arenaIndex]}", fontSize = 11.sp) }
-                        Spacer(Modifier.height(12.dp))
-                        Text(statusText, color = if (s.status == GameStatus.CHECKMATE) Gold else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(12.dp))
-                        Text("النقلات:", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Column(
-                            modifier = Modifier.fillMaxWidth().height(180.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.35f))
-                                .padding(8.dp)
+                    if (boardMode != BoardDisplayMode.TWO_D) {
+                        BoardPanel(
+                            title = "الرقعة ثلاثية الأبعاد · 3D",
+                            modifier = Modifier.weight(1f)
                         ) {
-                            val last = s.moveHistory.takeLast(10)
-                            last.forEachIndexed { i, move ->
-                                Text("${s.moveHistory.size - last.size + i + 1}. $move", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
-                            }
+                            FilamentGameView(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                flipped = flipped,
+                                board = s.board,
+                                selected = s.selected,
+                                legalSquares = s.highlights,
+                                lastMove = s.lastMove,
+                                arenaId = arenaIds[arenaIndex],
+                                whiteFaction = activeFactions.first,
+                                blackFaction = activeFactions.second,
+                                onSquareTap = vm::tapSquare
+                            )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { vm.undo() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Undo, contentDescription = "تراجع", tint = Gold)
-                        }
-                        OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.ExitToApp, contentDescription = "خروج", tint = Danger)
+                    if (boardMode != BoardDisplayMode.THREE_D) {
+                        BoardPanel(
+                            title = "الرقعة المسطحة · 2D",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            ChessBoard2D(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                board = s.board,
+                                selected = s.selected,
+                                legalSquares = s.highlights,
+                                lastMove = s.lastMove,
+                                flipped = flipped,
+                                onSquareTap = vm::tapSquare
+                            )
                         }
                     }
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.4f))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "النقلات: ${s.moveHistory.takeLast(4).joinToString("  ")}",
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 11.sp,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "${s.moveHistory.size}",
+                    color = Gold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
@@ -197,6 +226,120 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                             Button(onClick = { vm.choosePromotion(type) }) {
                                 Text(type.symbol, fontSize = 28.sp)
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardModeButton(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 5.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (selected) Gold.copy(alpha = 0.2f) else Color.Transparent,
+            contentColor = if (selected) Gold else Color.White
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, if (selected) Gold else Color.White.copy(alpha = 0.35f)
+        )
+    ) {
+        Text(label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+@Composable
+private fun BoardPanel(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.28f))
+            .border(1.dp, Gold.copy(alpha = 0.38f), RoundedCornerShape(12.dp))
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            title,
+            modifier = Modifier.fillMaxWidth(),
+            color = Gold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        content()
+    }
+}
+
+@Composable
+private fun ChessBoard2D(
+    modifier: Modifier = Modifier,
+    board: List<Piece?>,
+    selected: Int?,
+    legalSquares: Set<Int>,
+    lastMove: Pair<Int, Int>?,
+    flipped: Boolean,
+    onSquareTap: (Int) -> Unit
+) {
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(5.dp)).border(2.dp, Color(0xFFB88A4A), RoundedCornerShape(5.dp))
+    ) {
+        for (displayRow in 0..7) {
+            Row(modifier = Modifier.weight(1f)) {
+                for (displayFile in 0..7) {
+                    val rank = if (flipped) displayRow else 7 - displayRow
+                    val file = if (flipped) 7 - displayFile else displayFile
+                    val square = rank * 8 + file
+                    val piece = board.getOrNull(square)
+                    val isLight = (rank + file) % 2 == 1
+                    val isSelected = selected == square
+                    val isLegal = square in legalSquares
+                    val isLastMove = lastMove?.first == square || lastMove?.second == square
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                            .background(
+                                when {
+                                    isSelected -> Color(0xFFE5C34B)
+                                    isLastMove -> if (isLight) Color(0xFFE8D77A) else Color(0xFFB6A64E)
+                                    isLight -> Color(0xFFE8D8B8)
+                                    else -> Color(0xFF79563D)
+                                }
+                            )
+                            .clickable { onSquareTap(square) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isLegal) {
+                            Box(
+                                modifier = Modifier.size(if (piece == null) 10.dp else 26.dp)
+                                    .border(2.dp, Color(0xFF287A45), CircleShape)
+                                    .background(
+                                        if (piece == null) Color(0x55287A45) else Color.Transparent,
+                                        CircleShape
+                                    )
+                            )
+                        }
+                        if (piece != null) {
+                            Text(
+                                text = piece.type.symbol,
+                                color = if (piece.color == PieceColor.WHITE) Color(0xFFFFFDF4) else Color(0xFF17120F),
+                                fontSize = 29.sp,
+                                lineHeight = 30.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
