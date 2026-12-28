@@ -120,7 +120,7 @@ fun BoardView(
             val letter = if (flipped) "hgfedcba"[i] else "abcdefgh"[i]
             drawText(measurer, letter.toString(), topLeft = Offset(i * cell + 4, size.height - 16), style = labelStyle)
             val num = if (flipped) i + 1 else 8 - i
-            drawText(measurer, num.toString(), topLeft = Offset(4, i * cell + 4), style = labelStyle)
+            drawText(measurer, num.toString(), topLeft = Offset(4f, i * cell + 4f), style = labelStyle)
         }
     }
 }
