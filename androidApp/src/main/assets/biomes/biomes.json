@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "coordinateSystem": "right-handed",
+  "unit": "meter",
+  "biomes": [
+    {"id":"desert","displayName":"Shattered Sun Sands","ambient":"warm","accent":"ember"},
+    {"id":"forest","displayName":"Crimson Whisperwood","ambient":"green","accent":"arcane"},
+    {"id":"ice","displayName":"Frozen Oath","ambient":"cool","accent":"frost"},
+    {"id":"graveyard","displayName":"Heroes' Graveyard","ambient":"moonlit","accent":"spectral"},
+    {"id":"catacombs","displayName":"Obsidian Catacombs","ambient":"dark","accent":"violet"}
+  ]
+}
