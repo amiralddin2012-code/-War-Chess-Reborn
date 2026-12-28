@@ -93,6 +93,15 @@ fun AppRoot() {
 
     when (val s = screen) {
         Screen.Menu -> MainMenuScreen(
+            onQuickPlay = {
+                gameVm.newGame(
+                    vsAI = true,
+                    personality = AIPersonality.TACTICAL,
+                    depth = 3,
+                    playerColor = PieceColor.WHITE
+                )
+                screen = Screen.Game()
+            },
             onNewGame = { screen = Screen.NewGameSetup },
             onLoadGame = { infoDialog = "Load Game is listed in the original menu. Persistent save-slot support is not implemented yet; it will be added with the save/load reconstruction." },
             onNetworkGame = { screen = Screen.NetworkLobby },
