@@ -69,6 +69,7 @@ fun AppRoot() {
                 "move" -> sound.move(); "capture" -> sound.capture()
                 "check" -> sound.check(); "select" -> sound.select()
                 "win" -> sound.win(); "lose" -> sound.lose()
+                "promotion" -> sound.promotion()
             }
         }
         puzzleVm.sound = { event ->
