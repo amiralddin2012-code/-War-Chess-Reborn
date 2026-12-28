@@ -479,105 +479,140 @@ def dark_stone(name):
     }.get(name,(.08,.08,.09))
 
 def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
+    """Build a broad fantasy battlefield with an integrated 8x8 stone/sand board.
+
+    The board is part of the landscape rather than a chessboard perched on a
+    thick pedestal. Environmental silhouettes stay beyond the playable squares.
+    """
     global VERTS,NORMALS,COLORS,INDICES
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
-    box(0,0,0,8.9,.30,8.9,floor_color)
-    box(0,.16,0,8.38,.10,8.38,accent)
+
+    ground = dark_stone(name)
+    # Continuous terrain apron surrounding the 8x8 battlefield.
+    box(0,-.08,0,15.2,.22,15.2,floor_color)
+    box(0,.035,0,14.9,.035,14.9,ground)
+
+    # Natural terrain patches around the perimeter; keep the playable 8x8 clear.
+    for sx,sz,scale in [(-6.0,-5.7,1.0),(6.1,-5.9,.82),(-6.2,5.8,.9),(6.0,5.9,1.1)]:
+        sphere(sx,.02,sz,1.55*scale,.10,.95*scale,tile_b,14,6)
+    for sx,sz in [(-5.4,-3.9),(5.5,-4.1),(-5.6,4.0),(5.4,4.2)]:
+        sphere(sx,.035,sz,.55,.12,.48,accent,12,6)
+
+    # Low, integrated foundation and a narrow carved perimeter — no tall chess plinth.
+    box(0,.105,0,8.28,.16,8.28,ground)
+    box(0,.19,0,8.16,.045,8.16,accent)
     for rank in range(8):
         for file in range(8):
+            x=file-3.5; z=rank-3.5
             color=tile_a if (rank+file)%2==0 else tile_b
-            box(file-3.5,.25,rank-3.5,.985,.08,.985,color)
+            # Thin dark grout under each tile, then a broad beveled-looking slab.
+            box(x,.235,z,.992,.075,.992,ground)
+            box(x,.273,z,.972,.055,.972,color)
+            # Tiny corner studs add the carved stonework seen in the original arenas.
+            if (rank+file)%3==0:
+                for dx in (-.43,.43):
+                    for dz in (-.43,.43):
+                        sphere(x+dx,.304,z+dz,.018,.012,.018,accent,6,4)
+
+    # Fine boundary rails, almost flush with the terrain.
     for sign in (-1,1):
-        box(0,.36,sign*4.18,8.55,.22,.18,accent)
-        box(sign*4.18,.36,0,.18,.22,8.55,accent)
-    # Cinematic layered plinth, retaining walls and monumental corner pylons.
-    box(0,-.22,0,9.35,.16,9.35,dark_stone(name))
-    for sign in (-1,1):
-        box(0,.43,sign*4.48,8.95,.16,.22,accent)
-        box(sign*4.48,.43,0,.22,.16,8.95,accent)
-        for pos in (-3.75,3.75):
-            px=sign*4.72
-            cylinder(px,.83,pos,.20,.15,1.05,accent,12)
-            cylinder(px,1.38,pos,.29,.23,.16,tile_b,12)
-            if name in ("frozen_wastes","sky_sanctum"):
-                sphere(px,1.67,pos,.16,.34,.16,tile_a,10,8)
-            else:
-                box(px,1.65,pos,.12,.40,.12,tile_a)
-            cylinder(px,.36,pos,.28,.22,.12,dark_stone(name),12)
-    # Biome landmarks frame the battlefield without obstructing the 8x8 board.
-    for sign in (-1,1):
-        for pos in (-3.65,3.65):
-            px=sign*4.55
-            if name in ("frozen_wastes","sky_sanctum"):
-                cylinder(px,.70,pos,.22,.12,1.15,accent,6)
-                sphere(px,1.36,pos,.16,.22,.16,tile_a,8,6)
-            elif name in ("graveyard","catacombs"):
-                box(px,.72,pos,.34,1.15,.34,accent)
-                sphere(px,.96,pos,.20,.18,.20,tile_a,10,6)
-            elif name=="enchanted_forest":
-                cylinder(px,.72,pos,.16,.10,1.2,accent,8)
-                sphere(px,1.48,pos,.48,.42,.48,tile_a,10,6)
-            elif name=="desert":
-                cylinder(px,.62,pos,.30,.18,.95,accent,8)
-                sphere(px,1.15,pos,.25,.18,.25,tile_a,10,6)
-            else:
-                cylinder(px,.72,pos,.20,.12,1.15,accent,8)
-                sphere(px,1.42,pos,.22,.24,.22,tile_a,10,6)
-    # Biome-specific silhouettes enrich the horizon without blocking the 8x8 board.
+        box(0,.235,sign*4.09,8.24,.10,.075,accent)
+        box(sign*4.09,.235,0,.075,.10,8.24,accent)
+
+    # Environmental set dressing: landmarks sit outside the legal squares.
     for side in (-1,1):
         for lane in (-1,1):
-            px=side*5.02
-            pz=lane*1.95
-            if name=="enchanted_forest":
-                cylinder(px,.92,pz,.20,.13,1.55,dark_stone(name),10)
-                sphere(px,1.92,pz,.66,.55,.66,accent,12,8)
-                sphere(px-.30,1.70,pz-.18,.36,.34,.36,tile_a,10,7)
+            px=side*5.65
+            pz=lane*5.55
+            if name in ("enchanted_forest","jungle_sanctuaries"):
+                cylinder(px,.72,pz,.22,.15,1.40,ground,10)
+                sphere(px,1.55,pz,.72,.72,.72,accent,12,8)
+                sphere(px-.30,1.38,pz-.18,.40,.42,.40,tile_a,10,7)
+                for vine in (-1,1):
+                    box(px+vine*.36,.95,pz,.045,.95,.045,tile_b)
+            elif name in ("frozen_wastes",):
+                for shard in (-1,0,1):
+                    box(px+shard*.20,.65+abs(shard)*.13,pz,.12,1.25+abs(shard)*.26,.14,tile_a)
+                sphere(px,1.45,pz,.30,.34,.30,accent,10,7)
+            elif name in ("graveyard","catacombs"):
+                box(px,.64,pz,.48,1.18,.18,accent)
+                sphere(px,.99,pz,.22,.18,.12,tile_a,10,6)
+                box(px,.70,pz-.105,.09,.48,.035,tile_b)
+                if name=="catacombs":
+                    box(px-.40,1.10,pz,.16,2.1,.16,ground)
+                    box(px+.40,1.10,pz,.16,2.1,.16,ground)
+                    box(px,2.10,pz,.95,.16,.18,accent)
             elif name=="desert":
-                box(px,.78,pz,.28,1.55,.28,accent)
-                sphere(px,1.65,pz,.34,.20,.34,tile_a,12,7)
-                box(px+.22,.54,pz,.32,.16,.30,dark_stone(name))
+                # Weathered sandstone obelisks and eroded rock stacks.
+                box(px,.72,pz,.38,1.45,.38,accent)
+                sphere(px,1.53,pz,.38,.20,.38,tile_a,12,7)
+                box(px+.22,.50,pz,.42,.20,.36,ground)
+                cylinder(px-.42,.46,pz+.30,.18,.12,.82,tile_b,8)
+            elif name=="ancient_temples":
+                box(px,.95,pz,.42,1.95,.42,accent)
+                box(px,1.98,pz,.72,.16,.72,tile_b)
+                sphere(px,2.18,pz,.20,.20,.20,tile_a,10,7)
+            elif name=="dragon_cave":
+                box(px,.82,pz,.38,1.55,.38,ground)
+                for horn in (-1,1):
+                    box(px+horn*.18,1.62,pz,.09,.75,.09,accent)
+                sphere(px,1.22,pz-.25,.30,.20,.25,tile_a,10,6)
+            elif name=="volcanic_lava":
+                cylinder(px,.82,pz,.32,.20,1.55,ground,8)
+                sphere(px,1.67,pz,.29,.38,.29,accent,10,7)
+                box(px,1.38,pz,.13,.72,.13,tile_a)
+            elif name=="ruined_castle":
+                box(px,.90,pz,.58,1.78,.52,accent)
+                box(px+.20,1.90,pz,.18,.40,.18,tile_b)
+                box(px-.20,1.90,pz,.18,.40,.18,tile_b)
+                box(px,1.00,pz-.28,.18,.60,.04,ground)
+            else:
+                cylinder(px,.95,pz,.22,.14,1.90,accent,8)
+                sphere(px,1.98,pz,.24,.30,.24,tile_a,12,8)
+
+    # Distant biome-specific silhouettes create a horizon around the board.
+    for side in (-1,1):
+        for lane in (-1,1):
+            px=side*6.75
+            pz=lane*2.35
+            if name=="desert":
+                sphere(px,.12,pz,1.35,.20,1.05,accent,12,6)
+                box(px+.48,.68,pz,.16,1.25,.16,ground)
+            elif name in ("enchanted_forest","jungle_sanctuaries"):
+                cylinder(px,1.15,pz,.28,.18,2.25,ground,10)
+                sphere(px,2.30,pz,.92,.78,.92,accent,14,8)
+                sphere(px-.38,2.05,pz-.24,.55,.52,.55,tile_a,10,7)
             elif name=="frozen_wastes":
                 for shard in (-1,0,1):
-                    box(px+shard*.16,1.05+abs(shard)*.18,pz,.10,.95+abs(shard)*.25,.12,tile_a)
-                sphere(px,1.60,pz,.24,.22,.24,accent,10,7)
+                    box(px+shard*.22,1.0+abs(shard)*.22,pz,.13,1.8+abs(shard)*.35,.15,tile_a)
             elif name=="graveyard":
-                box(px,.74,pz,.48,.92,.16,accent)
-                sphere(px,.99,pz,.25,.18,.12,tile_a,10,6)
-                box(px,.82,pz-.10,.09,.44,.05,tile_b)
+                box(px,.78,pz,.52,1.35,.18,accent)
+                sphere(px,1.20,pz,.25,.20,.12,tile_a,10,6)
             elif name=="catacombs":
-                box(px,.92,pz,.22,1.72,.24,accent)
-                box(px,.98,pz-.18,.58,.18,.12,tile_b)
-                sphere(px,1.45,pz,.18,.18,.18,tile_a,10,6)
-            elif name=="jungle_sanctuaries":
-                cylinder(px,.90,pz,.18,.13,1.65,dark_stone(name),10)
-                sphere(px,1.78,pz,.62,.48,.62,accent,12,8)
-                for vine in (-1,1):
-                    box(px+vine*.25,1.18,pz,.045,.85,.045,tile_a)
+                box(px,.95,pz,.20,1.9,.20,accent)
+                box(px,1.92,pz,.78,.18,.20,ground)
             elif name=="ancient_temples":
-                box(px,.95,pz,.42,1.85,.42,accent)
-                box(px,1.92,pz,.72,.16,.72,tile_b)
-                sphere(px,2.12,pz,.20,.20,.20,tile_a,10,7)
+                box(px,1.05,pz,.52,2.1,.52,accent)
+                box(px,2.15,pz,.82,.18,.82,tile_b)
             elif name=="dragon_cave":
-                box(px,.78,pz,.42,1.40,.42,dark_stone(name))
-                for horn in (-1,1):
-                    box(px+horn*.15,1.62,pz,.08,.60,.08,accent)
-                sphere(px,1.12,pz-.25,.24,.18,.20,tile_a,10,6)
+                box(px,.80,pz,.28,1.6,.28,ground)
+                sphere(px,1.60,pz,.42,.36,.42,accent,10,7)
             elif name=="volcanic_lava":
-                cylinder(px,.82,pz,.28,.18,1.45,dark_stone(name),8)
-                sphere(px,1.65,pz,.26,.34,.26,accent,10,7)
-                box(px,1.32,pz,.12,.65,.12,tile_a)
+                cylinder(px,1.0,pz,.35,.18,2.0,ground,8)
+                sphere(px,2.05,pz,.35,.42,.35,accent,10,7)
             elif name=="ruined_castle":
-                box(px,.92,pz,.52,1.72,.48,accent)
-                box(px+side*.18,1.84,pz,.18,.36,.18,tile_b)
-                box(px,1.02,pz-.26,.18,.58,.04,dark_stone(name))
+                box(px,1.0,pz,.62,2.0,.48,accent)
+                for crenel in (-1,0,1):
+                    box(px+crenel*.20,2.12,pz,.12,.28,.14,tile_b)
             else:
-                cylinder(px,.95,pz,.20,.12,1.85,accent,8)
-                sphere(px,1.98,pz,.22,.28,.22,tile_a,12,8)
-                box(px,.44,pz,.48,.12,.48,dark_stone(name))
+                cylinder(px,1.05,pz,.22,.14,2.1,accent,8)
+                sphere(px,2.15,pz,.25,.32,.25,tile_a,12,8)
+
+    # Broken stones, glowing mineral seams and small perimeter markers.
     for sign in (-1,1):
-        for pos in (-2.6,0.0,2.6):
-            sphere(sign*4.42,.51,pos,.075,.075,.075,tile_a,8,5)
-            box(sign*4.34,.40,pos,.22,.18,.34,dark_stone(name))
+        for pos in (-3.9,-1.3,1.3,3.9):
+            sphere(sign*4.72,.13,pos,.20,.12,.25,accent,8,5)
+            box(sign*4.52,.11,pos,.28,.08,.12,ground)
     write_glb(os.path.join(out,"arena_"+name+".glb"))
 
 def make_combat_effect(out, name, color, secondary):
