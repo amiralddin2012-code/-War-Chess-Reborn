@@ -1,6 +1,6 @@
 # War Chess (2003) — Reference Audit and Reproduction Specification
 
-**Status:** Phase 0 — reference study and repository gap audit  
+**Status:** Phase B baseline implementation in progress — reference study and repository gap audit  
 **Target:** Windows release of War Chess (© 2003 XS Games / SuperEmpire Interactive), with PC/PS2 differences to be verified before implementation.  
 **Rule:** Do not invent replacement mechanics, factions, menus, arenas, or presentation while claiming fidelity to the reference.
 
@@ -115,7 +115,7 @@ Branch audited: `feature/android3d-kmp-restructure`.
 - Board tap-to-square ray mapping.
 - Procedurally generated GLB development assets.
 - Six currently selectable arena assets.
-- Ten invented faction palettes/ornament variants.
+- Two new baseline army variants (White/light host and Dark/undead host), with six GLB role models per side; legacy experimental faction assets remain generated but are no longer selectable in the match UI.
 - Selection/legal/last-move highlights.
 - Basic move interpolation and procedural sound effects.
 - Android CI currently compiles, tests, lints and packages a debug APK.
@@ -124,7 +124,7 @@ Branch audited: `feature/android3d-kmp-restructure`.
 1. **Main menu mismatch:** current menu offers Quick Match, Campaign, Puzzles and LAN. It does not reproduce the original New Game / Load Game / Network Game / Options / Help / Credits / Exit flow. Campaign and puzzle navigation are additions, not original War Chess menu behavior.
 2. **Game setup mismatch:** Quick Match hardcodes White vs AI, tactical personality and depth 2. There is no faithful side selection, four-mode setup, arena selection screen or ten-step difficulty selection before the match.
 3. **Arena mismatch:** current UI exposes six generated arenas, while the Windows readme says eleven. Current names/themes are newly invented and not verified as original arena reproductions.
-4. **Army/model mismatch:** current renderer maps 10 invented faction variants to all six chess roles. Original reference is two fantasy hosts with identifiable creature/warrior models, not ten selectable factions.
+4. **Army/model progress and remaining mismatch:** the match UI now fixes the sides to a White/light host and a Dark/undead host, and the generator exports 12 corresponding GLB role variants. These are still procedural approximations; the documented Pegasus Knight, Elven Queen, Skeleton Pawn and witch/sorceress Dark Queen silhouettes have not yet been individually recreated or visually validated. Legacy experimental faction assets remain in the generator for compatibility but are no longer exposed as selectable armies.
 5. **Character quality mismatch:** current `scripts/generate_assets.py` constructs geometry procedurally from primitive shapes and vertex colors. This is placeholder geometry, not the original authored character meshes, and not production cinematic models.
 6. **Capture animation missing:** current renderer animates a surviving piece between squares. The capture path does not run a dedicated attacker action plus victim death animation. It rebuilds visible instances from the new board state; the captured piece is removed without a reference-matched combat sequence.
 7. **Identity mapping risk:** the renderer associates old and new pieces using only side and piece type, then nearest-square matching. With multiple pawns/rooks/etc., this can associate the wrong physical model to a logical piece and animate the wrong miniature. Stable piece identity and explicit move/capture events are required.
