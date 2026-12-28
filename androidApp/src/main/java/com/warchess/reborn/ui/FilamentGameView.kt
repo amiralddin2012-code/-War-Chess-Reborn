@@ -23,6 +23,9 @@ fun FilamentGameView(
     modifier: Modifier = Modifier,
     flipped: Boolean,
     board: List<Piece?>,
+    selected: Int?,
+    legalSquares: Set<Int>,
+    lastMove: Pair<Int, Int>?,
     onSquareTap: (Int) -> Unit
 ) {
     val context = LocalContext.current
@@ -59,6 +62,8 @@ fun FilamentGameView(
                 renderer.setCameraController(controller)
                 renderer.initialize(this)
                 renderer.updateBoard(board)
+            renderer.updateHighlights(selected, legalSquares, lastMove)
+                renderer.updateHighlights(selected, legalSquares, lastMove)
             }
         },
         update = {
