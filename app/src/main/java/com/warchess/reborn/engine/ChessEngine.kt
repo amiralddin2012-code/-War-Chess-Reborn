@@ -144,7 +144,20 @@ class ChessEngine {
     }
 
     fun legalMovesFrom(sq: Int): List<Move> = legalMoves().filter { it.from == sq }
-    fun legalMovesFor(color: Color): List<Move> = legalMoves().filter { it.pieceColor == color }
+
+    /**
+     * Generate legal moves for either side without changing the position's
+     * actual side-to-move. This is used by evaluation and network validation.
+     */
+    fun legalMovesFor(color: Color): List<Move> {
+        val originalTurn = turn
+        return try {
+            turn = color
+            legalMoves()
+        } finally {
+            turn = originalTurn
+        }
+    }
 
     private fun generatePseudoMoves(color: Color): List<Move> {
         val out = mutableListOf<Move>()
