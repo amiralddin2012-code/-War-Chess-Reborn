@@ -276,7 +276,11 @@ class FilamentRenderer(private val context: Context) {
                     transform, 0, square % 8 - 3.5f, HIGHLIGHT_BOARD_HEIGHT, square / 8 - 3.5f
                 )
                 android.opengl.Matrix.scaleM(transform, 0, pulse, pulse, pulse)
-                e?.transformManager?.setTransform(e.transformManager.getInstance(instance.root), transform)
+                e?.let { filamentEngine ->
+                    filamentEngine.transformManager.setTransform(
+                        filamentEngine.transformManager.getInstance(instance.root), transform
+                    )
+                }
             }
         }
 
