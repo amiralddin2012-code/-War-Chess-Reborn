@@ -15,12 +15,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.warchess.reborn.R
 import com.warchess.reborn.render.CameraController
 import com.warchess.reborn.render.FilamentRenderer
+import com.warchess.reborn.engine.Piece
 
 /** Lifecycle-aware Filament surface. Taps select squares; drags orbit and pinch zooms. */
 @Composable
 fun FilamentGameView(
     modifier: Modifier = Modifier,
     flipped: Boolean,
+    board: List<Piece?>,
     onSquareTap: (Int) -> Unit
 ) {
     val context = LocalContext.current
@@ -32,6 +34,7 @@ fun FilamentGameView(
         modifier = modifier,
         factory = { viewContext ->
             SurfaceView(viewContext).apply {
+                controller.setFlipped(flipped)
                 setOnTouchListener { target, event ->
                     controller.onTouchEvent(event)
                     when (event.actionMasked) {
@@ -44,11 +47,9 @@ fun FilamentGameView(
                                 kotlin.math.abs(event.x - origin[0]) < 14f &&
                                 kotlin.math.abs(event.y - origin[1]) < 14f
                             ) {
-                                val file = (event.x / target.width.coerceAtLeast(1) * 8).toInt().coerceIn(0, 7)
-                                val rank = (event.y / target.height.coerceAtLeast(1) * 8).toInt().coerceIn(0, 7)
-                                val boardFile = if (flipped) 7 - file else file
-                                val boardRank = if (flipped) rank else 7 - rank
-                                onSquareTap(boardRank * 8 + boardFile)
+                                controller.screenToSquare(
+                                    event.x, event.y, target.width, target.height
+                                )?.let(onSquareTap)
                             }
                             target.setTag(R.id.filament_touch_origin, null)
                         }
@@ -57,7 +58,12 @@ fun FilamentGameView(
                 }
                 renderer.setCameraController(controller)
                 renderer.initialize(this)
+                renderer.updateBoard(board)
             }
+        },
+        update = {
+            controller.setFlipped(flipped)
+            renderer.updateBoard(board)
         },
         onRelease = { renderer.destroy() }
     )
