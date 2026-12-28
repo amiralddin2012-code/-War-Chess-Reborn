@@ -167,6 +167,7 @@ class FilamentRenderer(private val context: Context) {
             val previousPieceMatches: (Int) -> Boolean = { old ->
                 old in 0..63 &&
                     old !in claimedPreviousSquares &&
+                    !(old == lastMove?.first && square != lastMove.second) &&
                     previousBoard?.get(old)?.let { it.color == piece.color && it.type == piece.type } == true &&
                     previousInstances.containsKey(old)
             }
