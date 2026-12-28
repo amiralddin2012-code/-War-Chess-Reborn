@@ -369,13 +369,16 @@ class FilamentRenderer(private val context: Context) {
                 val transform = FloatArray(16)
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(transform, 0, file, PIECE_BOARD_OFFSET_Y + lift, rank)
+                // Apply the brief attack/landing turn before committing the transform.
+                // Previously the matrix was rotated after setTransform, so the sway
+                // was calculated but never reached Filament.
+                val attackSway = sin(raw * Math.PI).toFloat() * 8.0f
+                android.opengl.Matrix.rotateM(transform, 0, attackSway, 0f, 1f, 0f)
                 engine?.let { filamentEngine ->
                     filamentEngine.transformManager.setTransform(
                         filamentEngine.transformManager.getInstance(animation.instance.root), transform
                     )
                 }
-                val attackSway = sin(raw * Math.PI).toFloat() * 8.0f
-                android.opengl.Matrix.rotateM(transform, 0, attackSway, 0f, 1f, 0f)
                 if (raw >= 1f) iterator.remove()
             }
         }
