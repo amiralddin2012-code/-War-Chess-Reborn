@@ -1,6 +1,7 @@
 package com.warchess.reborn.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,23 +38,28 @@ fun NewGameSetupScreen(
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("NEW GAME", color = Color(0xFFE7C27A), fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("لعبة جديدة", color = Color(0xFFE7C27A), fontSize = 27.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(18.dp))
-            Text("Game Mode", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("اختر نمط اللعب", color = Color.White, fontWeight = FontWeight.Bold)
             val modes = listOf(
-                OriginalGameMode.WHITE_VS_COMPUTER to "Single Player — White",
-                OriginalGameMode.BLACK_VS_COMPUTER to "Single Player — Dark",
-                OriginalGameMode.HOT_SEAT to "Two Players — Same Device",
-                OriginalGameMode.AUTO_BATTLE to "Automatic Battle — Computer vs Computer"
+                OriginalGameMode.WHITE_VS_COMPUTER to "لاعب ضد الكمبيوتر — الجيش الأبيض",
+                OriginalGameMode.BLACK_VS_COMPUTER to "لاعب ضد الكمبيوتر — جيش الظلام",
+                OriginalGameMode.HOT_SEAT to "لاعبان على الجهاز نفسه",
+                OriginalGameMode.AUTO_BATTLE to "معركة تلقائية — الكمبيوتر ضد الكمبيوتر"
             )
             modes.forEach { (value, label) ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        .background(if (mode == value) Gold.copy(alpha = 0.16f) else Color.Transparent)
+                        .clickable { mode = value }.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     RadioButton(selected = mode == value, onClick = { mode = value }, colors = RadioButtonDefaults.colors(selectedColor = Gold))
                     Text(label, color = Color(0xFFE8DCC8), fontSize = 14.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Difficulty: ${difficulty.toInt()} / 10", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("مستوى الصعوبة: ${difficulty.toInt()} / 10", color = Color.White, fontWeight = FontWeight.Bold)
             Slider(
                 value = difficulty,
                 onValueChange = { difficulty = it },
@@ -61,10 +67,10 @@ fun NewGameSetupScreen(
                 steps = 8,
                 colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold)
             )
-            Text("The original Windows release offers ten difficulty levels.", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
+            Text("اختر مستوى تحدي الكمبيوتر.", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Back") }
+                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("رجوع") }
                 Button(
                     onClick = {
                         humanColor = if (mode == OriginalGameMode.BLACK_VS_COMPUTER) PieceColor.BLACK else PieceColor.WHITE
@@ -72,10 +78,10 @@ fun NewGameSetupScreen(
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF17120F))
-                ) { Text("Start Game", fontWeight = FontWeight.Bold) }
+                ) { Text("ابدأ المباراة", fontWeight = FontWeight.Bold) }
             }
             Spacer(Modifier.height(8.dp))
-            Text("Arena selection and the original 11 arena environments are the next reconstruction stage.", color = Color(0xFFD8C6A2).copy(alpha = 0.7f), fontSize = 10.sp)
+            Text("يمكنك تغيير نمط اللعب بالضغط على أي خيار كامل، ثم اضغط ابدأ المباراة.", color = Color(0xFFD8C6A2).copy(alpha = 0.8f), fontSize = 11.sp)
         }
     }
 }
