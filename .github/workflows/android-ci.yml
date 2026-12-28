@@ -1,8 +1,8 @@
-name: Android CI (API 28–36, ARM64)
+name: Android CI (KMP core + Android 3D, API 28–36, ARM64)
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, 'feature/**' ]
     tags: [ 'v*.*.*' ]
   pull_request:
     branches: [ main ]
@@ -21,8 +21,6 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      # This repository uses Git's SHA-256 object format. Configure it before
-      # checkout initializes the working repository.
       - name: Configure Git object format
         run: git config --global init.defaultObjectFormat sha256
       - uses: actions/checkout@v4
@@ -33,16 +31,24 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
-      - name: Inspect preinstalled Android SDK
+      - name: Verify Android SDK
         run: |
           ls -la "$ANDROID_HOME/platforms"
           ls -la "$ANDROID_HOME/build-tools"
-      - name: Generate optional 3D placeholder assets
+      - name: Generate development 3D assets
         run: python3 app/src/main/assets/scripts/generate_placeholders.py
-      - run: gradle :app:assembleDebug --no-daemon
-      - run: gradle :app:testDebugUnitTest --no-daemon
-      - run: gradle :app:lintDebug --no-daemon
+      - name: Compile shared Kotlin core
+        run: gradle :core:compileKotlinAndroid --no-daemon
+      - name: Run shared engine tests
+        run: gradle :core:allTests --no-daemon
+      - name: Assemble Android debug APK
+        run: gradle :androidApp:assembleDebug --no-daemon
+      - name: Run Android unit tests
+        run: gradle :androidApp:testDebugUnitTest --no-daemon
+      - name: Run Android lint
+        run: gradle :androidApp:lintDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: war-chess-debug-arm64
-          path: app/build/outputs/apk/debug/*.apk
+          name: war-chess-android-debug-arm64
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
