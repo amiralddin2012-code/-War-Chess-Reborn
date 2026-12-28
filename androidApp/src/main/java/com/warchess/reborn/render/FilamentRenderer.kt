@@ -37,6 +37,16 @@ class FilamentRenderer(private val context: Context) {
     private val pieceAssets = linkedMapOf<String, FilamentAsset>()
     private val piecePools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activePieceInstances = mutableListOf<FilamentInstance>()
+    private val pieceInstancesBySquare = linkedMapOf<Int, FilamentInstance>()
+    private data class PieceMoveAnimation(
+        val instance: FilamentInstance,
+        val fromFile: Float,
+        val fromRank: Float,
+        val toFile: Float,
+        val toRank: Float,
+        val startedAtNanos: Long
+    )
+    private val pieceMoveAnimations = mutableListOf<PieceMoveAnimation>()
     private val highlightAssets = linkedMapOf<String, FilamentAsset>()
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activeHighlightInstances = mutableListOf<FilamentInstance>()
@@ -116,12 +126,19 @@ class FilamentRenderer(private val context: Context) {
         val e = engine ?: return
         val s = scene ?: return
         val loader = assetLoader ?: return
+        val previousBoard = lastBoardSnapshot
+        val previousFactions = lastFactionSnapshot
+        val previousInstances = pieceInstancesBySquare.toMap()
         lastBoardSnapshot = board.toList()
         lastFactionSnapshot = factionSnapshot
 
         activePieceInstances.forEach { s.removeEntities(it.entities) }
         activePieceInstances.clear()
-        val used = mutableMapOf<String, Int>()
+        pieceInstancesBySquare.clear()
+        pieceMoveAnimations.clear()
+        val claimedPreviousSquares = mutableSetOf<Int>()
+        val usedInstances = mutableMapOf<String, MutableSet<FilamentInstance>>()
+        val now = System.nanoTime()
 
         board.forEachIndexed { square, piece ->
             if (piece == null) return@forEachIndexed
@@ -129,20 +146,46 @@ class FilamentRenderer(private val context: Context) {
             val key = "faction_" + faction + "_" + piece.type.name.lowercase()
             val asset = pieceAssets[key] ?: loadPieceAsset(key) ?: return@forEachIndexed
             val pool = piecePools.getOrPut(key) { mutableListOf() }
-            val slot = used[key] ?: 0
-            val instance = pool.getOrNull(slot) ?: loader.createInstance(asset)?.also { pool.add(it) }
-                ?: return@forEachIndexed
-            used[key] = slot + 1
+            val usedForKey = usedInstances.getOrPut(key) { mutableSetOf() }
 
-            val file = square % 8
-            val rank = square / 8
-            val transform = FloatArray(16)
-            android.opengl.Matrix.setIdentityM(transform, 0)
-            android.opengl.Matrix.translateM(transform, 0, file - 3.5f, PIECE_BOARD_OFFSET_Y, rank - 3.5f)
-            e.transformManager.setTransform(e.transformManager.getInstance(instance.root), transform)
+            // Reuse the same miniature when its faction/role survives the move, then animate it.
+            val oldSquare = if (previousFactions == factionSnapshot && previousBoard != null) {
+                previousBoard.indices
+                    .filter { old ->
+                        old !in claimedPreviousSquares &&
+                            previousBoard[old]?.let { it.color == piece.color && it.type == piece.type } == true &&
+                            previousInstances.containsKey(old)
+                    }
+                    .minByOrNull { old -> kotlin.math.abs(old % 8 - square % 8) + kotlin.math.abs(old / 8 - square / 8) }
+            } else null
+            val reused = oldSquare?.let { previousInstances[it] }
+            val instance = reused ?: pool.firstOrNull { it !in usedForKey }
+                ?: loader.createInstance(asset)?.also { pool.add(it) }
+                ?: return@forEachIndexed
+            usedForKey += instance
+            if (oldSquare != null && reused != null) claimedPreviousSquares += oldSquare
+
+            val toFile = (square % 8).toFloat() - 3.5f
+            val toRank = (square / 8).toFloat() - 3.5f
+            if (oldSquare != null && reused != null && oldSquare != square) {
+                val fromFile = (oldSquare % 8).toFloat() - 3.5f
+                val fromRank = (oldSquare / 8).toFloat() - 3.5f
+                setPieceTransform(e, instance, fromFile, fromRank, PIECE_BOARD_OFFSET_Y)
+                pieceMoveAnimations += PieceMoveAnimation(instance, fromFile, fromRank, toFile, toRank, now)
+            } else {
+                setPieceTransform(e, instance, toFile, toRank, PIECE_BOARD_OFFSET_Y)
+            }
             s.addEntities(instance.entities)
             activePieceInstances += instance
+            pieceInstancesBySquare[square] = instance
         }
+    }
+
+    private fun setPieceTransform(engine: Engine, instance: FilamentInstance, file: Float, rank: Float, y: Float) {
+        val transform = FloatArray(16)
+        android.opengl.Matrix.setIdentityM(transform, 0)
+        android.opengl.Matrix.translateM(transform, 0, file, y, rank)
+        engine.transformManager.setTransform(engine.transformManager.getInstance(instance.root), transform)
     }
 
     /** Switches the loaded battlefield without recreating the Filament engine. */
@@ -266,6 +309,27 @@ class FilamentRenderer(private val context: Context) {
         val v = view ?: return
         val sc = swapChain ?: return
         resourceLoader?.asyncUpdateLoad()
+        if (pieceMoveAnimations.isNotEmpty()) {
+            val now = frameTimeNanos
+            val iterator = pieceMoveAnimations.iterator()
+            while (iterator.hasNext()) {
+                val animation = iterator.next()
+                val raw = ((now - animation.startedAtNanos).toFloat() / PIECE_MOVE_DURATION_NANOS).coerceIn(0f, 1f)
+                val eased = raw * raw * (3f - 2f * raw)
+                val lift = sin(raw * Math.PI).toFloat() * PIECE_MOVE_LIFT
+                val file = animation.fromFile + (animation.toFile - animation.fromFile) * eased
+                val rank = animation.fromRank + (animation.toRank - animation.fromRank) * eased
+                val transform = FloatArray(16)
+                android.opengl.Matrix.setIdentityM(transform, 0)
+                android.opengl.Matrix.translateM(transform, 0, file, PIECE_BOARD_OFFSET_Y + lift, rank)
+                engine?.let { filamentEngine ->
+                    filamentEngine.transformManager.setTransform(
+                        filamentEngine.transformManager.getInstance(animation.instance.root), transform
+                    )
+                }
+                if (raw >= 1f) iterator.remove()
+            }
+        }
         if (activeImpactInstances.isNotEmpty()) {
             val pulse = 0.82f + 0.18f * sin(frameTimeNanos / 1_000_000_000.0 * 6.0).toFloat()
             val e = engine
@@ -319,6 +383,8 @@ class FilamentRenderer(private val context: Context) {
         highlightPools.clear()
         activePieceInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
         activePieceInstances.clear()
+        pieceInstancesBySquare.clear()
+        pieceMoveAnimations.clear()
         pieceAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
         pieceAssets.clear()
         piecePools.clear()
@@ -361,5 +427,5 @@ class FilamentRenderer(private val context: Context) {
         cameraController = null
     }
 
-    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.28f }
+    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.28f; private const val PIECE_MOVE_DURATION_NANOS = 320_000_000f; private const val PIECE_MOVE_LIFT = 0.42f }
 }
