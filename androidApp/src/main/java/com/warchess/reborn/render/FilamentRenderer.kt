@@ -51,7 +51,14 @@ class FilamentRenderer(private val context: Context) {
         val square: Int,
         val startedAtNanos: Long
     )
+    private data class PieceIdleAnimation(
+        val instance: FilamentInstance,
+        val file: Float,
+        val rank: Float,
+        val phase: Float
+    )
     private val pieceMoveAnimations = mutableListOf<PieceMoveAnimation>()
+    private val pieceIdleAnimations = mutableListOf<PieceIdleAnimation>()
     private val activeImpactInstances = mutableListOf<ImpactAnimation>()
     private val highlightAssets = linkedMapOf<String, FilamentAsset>()
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
@@ -143,6 +150,7 @@ class FilamentRenderer(private val context: Context) {
         activePieceInstances.clear()
         pieceInstancesBySquare.clear()
         pieceMoveAnimations.clear()
+        pieceIdleAnimations.clear()
         val claimedPreviousSquares = mutableSetOf<Int>()
         val usedInstances = mutableMapOf<String, MutableSet<FilamentInstance>>()
         val now = System.nanoTime()
@@ -196,6 +204,12 @@ class FilamentRenderer(private val context: Context) {
             s.addEntities(instance.entities)
             activePieceInstances += instance
             pieceInstancesBySquare[square] = instance
+            pieceIdleAnimations += PieceIdleAnimation(
+                instance = instance,
+                file = toFile,
+                rank = toRank,
+                phase = (square * 0.73f) % (2f * Math.PI.toFloat())
+            )
         }
     }
 
@@ -354,7 +368,28 @@ class FilamentRenderer(private val context: Context) {
                         filamentEngine.transformManager.getInstance(animation.instance.root), transform
                     )
                 }
+                val attackSway = sin(raw * Math.PI).toFloat() * 8.0f
+                android.opengl.Matrix.rotateM(transform, 0, attackSway, 0f, 1f, 0f)
                 if (raw >= 1f) iterator.remove()
+            }
+        }
+        if (pieceIdleAnimations.isNotEmpty()) {
+            val moving = pieceMoveAnimations.mapTo(mutableSetOf()) { it.instance }
+            val seconds = frameTimeNanos / 1_000_000_000.0
+            val filamentEngine = engine
+            pieceIdleAnimations.forEach { idle ->
+                if (idle.instance in moving) return@forEach
+                val breathing = sin(seconds * 2.15 + idle.phase).toFloat() * 0.024f
+                val sway = sin(seconds * 1.35 + idle.phase).toFloat() * 1.25f
+                val transform = FloatArray(16)
+                android.opengl.Matrix.setIdentityM(transform, 0)
+                android.opengl.Matrix.translateM(
+                    transform, 0, idle.file, PIECE_BOARD_OFFSET_Y + breathing, idle.rank
+                )
+                android.opengl.Matrix.rotateM(transform, 0, sway, 0f, 1f, 0f)
+                filamentEngine?.transformManager?.setTransform(
+                    filamentEngine.transformManager.getInstance(idle.instance.root), transform
+                )
             }
         }
         if (activeImpactInstances.isNotEmpty()) {
@@ -427,6 +462,7 @@ class FilamentRenderer(private val context: Context) {
         activePieceInstances.clear()
         pieceInstancesBySquare.clear()
         pieceMoveAnimations.clear()
+        pieceIdleAnimations.clear()
         pieceAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
         pieceAssets.clear()
         piecePools.clear()
