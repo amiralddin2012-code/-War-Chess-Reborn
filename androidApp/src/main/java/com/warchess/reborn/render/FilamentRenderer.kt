@@ -393,7 +393,7 @@ class FilamentRenderer(private val context: Context) {
                 if (moving.any { it.instance === idle.instance }) return@forEach
                 val breathing = sin(seconds * 2.15 + idle.phase).toFloat() * 0.024f
                 val sway = sin(seconds * 1.35 + idle.phase).toFloat() * 1.25f
-                val transform = animation.transform
+                val transform = idle.transform
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(
                     transform, 0, idle.file, PIECE_BOARD_OFFSET_Y + breathing, idle.rank
