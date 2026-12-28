@@ -100,6 +100,66 @@ def add_warrior_armor(x, base, z, main, trim, dark, kind):
     for side in (-1,1):
         box(x+side*.13,base+.56,z+.225,.10,.24,.055,main)
 
+
+def add_humanoid_warrior(x, base, z, main, trim, dark, kind):
+    """Build a readable bipedal fantasy combatant instead of a chess-token column."""
+    # Boots, greaves, articulated legs and a waist make the silhouette unmistakably humanoid.
+    for side in (-1, 1):
+        box(x+side*.125,base+.235,z-.055,.17,.13,.29,dark)
+        cylinder(x+side*.125,base+.405,z,.082,.095,.30,main,12)
+        sphere(x+side*.125,base+.565,z,.105,.105,.11,trim,10,7)
+        box(x+side*.125,base+.575,z-.075,.13,.12,.045,dark)
+    sphere(x,base+.635,z,.19,.13,.145,dark,14,8)
+    # Armored chest, breastplate and shoulder guards.
+    sphere(x,base+.865,z,.235,.285,.17,main,18,12)
+    sphere(x,base+.875,z-.145,.17,.205,.055,trim,16,10)
+    box(x,base+.78,z-.202,.19,.12,.035,dark)
+    for side in (-1,1):
+        sphere(x+side*.255,base+.99,z,.145,.145,.15,trim,12,8)
+        cylinder(x+side*.305,base+.785,z,.085,.075,.32,main,12)
+        sphere(x+side*.31,base+.625,z-.015,.085,.105,.09,dark,10,7)
+        box(x+side*.31,base+.55,z-.035,.13,.12,.17,trim)
+    # Neck, head, helmet and readable face/visor.
+    cylinder(x,base+1.105,z,.085,.085,.15,dark,12)
+    sphere(x,base+1.285,z-.015,.155,.205,.145,trim,16,10)
+    box(x,base+1.275,z-.145,.17,.075,.035,dark)
+    sphere(x-.052,base+1.30,z-.176,.018,.022,.012,(.08,.055,.035),8,5)
+    sphere(x+.052,base+1.30,z-.176,.018,.022,.012,(.08,.055,.035),8,5)
+    # Distinct hand-held shield and weapon; both are part of the same warrior silhouette.
+    box(x-.405,base+.79,z-.035,.105,.39,.19,main)
+    box(x-.405,base+.79,z-.14,.065,.28,.035,trim)
+    box(x+.405,base+.91,z-.025,.065,.43,.065,dark)
+    box(x+.405,base+1.18,z-.025,.085,.22,.085,trim)
+    box(x+.405,base+1.36,z-.025,.035,.23,.035,trim)
+    # Role identity is carried by helmet/crest/weapon ornaments, not by a pawn-shaped body.
+    if kind == "king":
+        cylinder(x,base+1.47,z,.20,.16,.07,trim,16)
+        for k in range(5):
+            a=2*math.pi*k/5
+            sphere(x+.16*math.cos(a),base+1.57,z+.16*math.sin(a),.04,.10,.04,trim,8,5)
+        box(x,base+1.68,z,.055,.17,.055,trim)
+    elif kind == "queen":
+        for side in (-1,1):
+            box(x+side*.17,base+1.35,z,.045,.30,.045,trim)
+            sphere(x+side*.17,base+1.51,z,.045,.055,.045,trim,8,5)
+    elif kind == "rook":
+        cylinder(x,base+1.45,z,.19,.18,.12,trim,12)
+        for k in range(4):
+            a=k*math.pi/2
+            box(x+.14*math.cos(a),base+1.56,z+.14*math.sin(a),.09,.15,.09,main)
+    elif kind == "bishop":
+        box(x,base+1.48,z,.055,.28,.055,trim)
+        box(x+.20,base+1.12,z,.045,.72,.045,dark)
+        sphere(x+.20,base+1.50,z,.09,.09,.09,trim,10,6)
+    elif kind == "knight":
+        # A forward crest and feathered shoulder fins distinguish the mounted-warrior order.
+        box(x,base+1.49,z-.015,.055,.27,.055,trim)
+        for side in (-1,1):
+            for feather in range(3):
+                box(x+side*(.30+feather*.035),base+1.02+feather*.10,z+.02,.17,.075,.11,trim)
+    else:
+        box(x,base+1.49,z,.045,.22,.045,trim)
+
 def make_piece(file,rank,kind,white,faction=None):
     x=file-3.5; z=rank-3.5; base=0.16
     if faction is not None:
@@ -110,40 +170,8 @@ def make_piece(file,rank,kind,white,faction=None):
         dark=(0.30,0.23,0.13) if white else (0.08,0.035,0.045)
     cylinder(x,base+0.07,z,0.34,0.30,0.14,dark)
     cylinder(x,base+0.15,z,0.29,0.25,0.08,trim)
-    if kind=="pawn":
-        lathe(x,z,base+0.18,[(0,.23),(.10,.19),(.20,.12),(.42,.10),(.50,.16),(.56,.13)],main)
-        sphere(x,base+.83,z,.16,.17,.16,trim)
-    elif kind=="rook":
-        lathe(x,z,base+0.18,[(0,.27),(.12,.23),(.20,.17),(.58,.17),(.68,.27)],main)
-        cylinder(x,base+.91,z,.29,.29,.12,trim)
-        for k in range(4):
-            a=k*math.pi/2
-            box(x+.22*math.cos(a),base+1.04,z+.22*math.sin(a),.13,.18,.13,trim)
-    elif kind=="bishop":
-        lathe(x,z,base+0.18,[(0,.26),(.12,.22),(.25,.13),(.65,.12),(.83,.20)],main)
-        sphere(x,base+1.08,z,.19,.24,.19,trim)
-        box(x,base+1.34,z,.07,.28,.07,trim)
-    elif kind=="knight":
-        lathe(x,z,base+0.18,[(0,.27),(.12,.23),(.25,.15),(.55,.14),(.65,.20)],main)
-        # Forward-leaning stylized horse head, muzzle and ears.
-        sphere(x,base+.94,z-.035,.19,.29,.16,trim)
-        sphere(x,base+1.02,z-.18,.14,.12,.14,main)
-        box(x-.10,base+1.23,z-.04,.07,.24,.08,trim)
-        box(x+.10,base+1.23,z-.04,.07,.24,.08,trim)
-        sphere(x+.12,base+.98,z-.16,.035,.035,.035,(.04,.025,.02))
-    elif kind=="queen":
-        lathe(x,z,base+0.18,[(0,.29),(.12,.24),(.25,.15),(.75,.14),(.90,.23)],main)
-        sphere(x,base+1.30,z,.23,.17,.23,trim)
-        for k in range(8):
-            a=k*math.pi/4
-            sphere(x+.22*math.cos(a),base+1.35,z+.22*math.sin(a),.055,.07,.055,trim,8,5)
-    else:
-        lathe(x,z,base+0.18,[(0,.31),(.12,.26),(.28,.16),(.83,.16),(1.00,.25)],main)
-        cylinder(x,base+1.30,z,.27,.23,.12,trim)
-        box(x,base+1.53,z,.09,.38,.09,trim)
-        box(x,base+1.53,z,.34,.09,.09,trim)
-
-    add_warrior_armor(x,base,z,main,trim,dark,kind)
+    # A compact plinth remains under each miniature, but the model itself is a bipedal fighter.
+    add_humanoid_warrior(x,base,z,main,trim,dark,kind)
 
     # Army identity is deliberately restrained: readable medieval silhouettes,
     # not the unrelated elemental/faction cosmetics used by the Reborn concept.
