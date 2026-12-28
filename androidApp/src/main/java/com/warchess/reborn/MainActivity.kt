@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.warchess.reborn.ai.AIPersonality
 import com.warchess.reborn.campaign.Mission
@@ -51,7 +52,8 @@ fun AppRoot() {
     val gameVm: GameViewModel = viewModel()
     val puzzleVm: PuzzleViewModel = viewModel()
     val netVm: NetworkViewModel = viewModel()
-    val sound = remember { SoundManager() }
+    val appContext = LocalContext.current.applicationContext
+    val sound = remember(appContext) { SoundManager(appContext) }
     DisposableEffect(Unit) { onDispose { sound.release() } }
 
     LaunchedEffect(Unit) {
