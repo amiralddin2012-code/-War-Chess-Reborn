@@ -14,6 +14,10 @@ class SoundManager(context: Context) {
     fun select() = engine.playArrowFly()
     fun puzzleSolved() = engine.playMagic(dreamy = true)
     fun blackStorm() = engine.playBlackStorm()
+    fun fireBurst(pan: Float = 0f) = engine.playFireBurst(pan)
+    fun iceShatter(pan: Float = 0f) = engine.playIceShatter(pan)
+    fun holyChime(pan: Float = 0f) = engine.playHolyChime(pan)
+    fun shadowPulse(pan: Float = 0f) = engine.playShadowPulse(pan)
     fun arrowFly(pan: Float = 0f) = engine.playArrowFly(pan)
     fun playSample(source: String, volume: Float = 1f, x: Float = 0f, distance: Float = 1f, z: Float = 0f) =
         engine.playSample(source, volume, x, distance, z)
