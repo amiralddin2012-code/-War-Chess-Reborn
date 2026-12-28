@@ -305,5 +305,5 @@ class FilamentRenderer(private val context: Context) {
         cameraController = null
     }
 
-    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.292f }
+    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.28f }
 }
