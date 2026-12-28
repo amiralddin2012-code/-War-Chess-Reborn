@@ -79,7 +79,8 @@ fun AppRoot() {
         }
     }
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Menu) }\n    var infoDialog by remember { mutableStateOf<String?>(null) }
+    var screen by remember { mutableStateOf<Screen>(Screen.Menu) }
+    var infoDialog by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = screen !is Screen.Menu) {
         screen = when (screen) {
