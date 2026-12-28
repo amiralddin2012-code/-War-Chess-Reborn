@@ -52,6 +52,50 @@ def sphere(cx,cy,cz,rx,ry,rz,color,segments=12,rings=8):
             def pt(p,t): return (cx+rx*math.cos(p)*math.cos(t),cy+ry*math.sin(p),cz+rz*math.cos(p)*math.sin(t))
             quad(pt(p0,a),pt(p0,b),pt(p1,b),pt(p1,a),color)
 
+def shield_shape(cx,cy,cz,width,height,depth,color):
+    """Five-sided heraldic shield with a raised face and real thickness."""
+    outline=[
+        (cx-width/2,cy+height/2,cz),
+        (cx+width/2,cy+height/2,cz),
+        (cx+width/2,cy-height*.12,cz),
+        (cx,cy-height/2,cz),
+        (cx-width/2,cy-height*.12,cz),
+    ]
+    front=(cx,cy,cz-depth/2)
+    back=(cx,cy,cz+depth/2)
+    for i in range(len(outline)):
+        a=outline[i]; b=outline[(i+1)%len(outline)]
+        tri(front,a,b,color)
+        tri(back,b,a,color)
+        quad(a,b,(b[0],b[1],cz+depth/2),(a[0],a[1],cz+depth/2),color)
+
+def blade_y(cx,base_y,cz,width,length,thickness,color):
+    """Faceted fantasy sword blade with a tapered point, aligned vertically."""
+    y0=base_y; y1=base_y+length*.78; y2=base_y+length
+    zf=cz-thickness/2; zb=cz+thickness/2
+    bl=(cx-width/2,y0,zf); br=(cx+width/2,y0,zf)
+    ml=(cx-width*.34,y1,zf); mr=(cx+width*.34,y1,zf)
+    tip=(cx,y2,zf)
+    blb=(cx-width/2,y0,zb); brb=(cx+width/2,y0,zb)
+    mlb=(cx-width*.34,y1,zb); mrb=(cx+width*.34,y1,zb)
+    tipb=(cx,y2,zb)
+    quad(bl,br,mr,ml,color); tri(ml,mr,tip,color)
+    quad(brb,blb,mlb,mrb,color); tri(mrb,mlb,tipb,color)
+    quad(blb,bl,ml,mlb,color); quad(br,brb,mrb,mr,color)
+    tri(ml,mlb,tipb,color); tri(ml,tipb,tip,color)
+    tri(mr,tip,mrb,color); tri(mr,mrb,mrb,color)
+
+def cape_panel(x,base,z,main,trim):
+    """Two-sided cloth mantle, broad at the hem so it reads at board scale."""
+    top_l=(x-.16,base+1.06,z+.105); top_r=(x+.16,base+1.06,z+.105)
+    hem_l=(x-.29,base+.30,z+.34); hem_r=(x+.29,base+.30,z+.34)
+    quad(top_l,top_r,hem_r,hem_l,main)
+    quad(top_r,top_l,hem_l,hem_r,main)
+    # Gold/bone edging and a central raised fold.
+    box(x-.265,base+.66,z+.355,.035,.68,.025,trim)
+    box(x+.265,base+.66,z+.355,.035,.68,.025,trim)
+    box(x,base+.70,z+.365,.035,.66,.025,trim)
+
 def lathe(cx,cz,base,profile,color,segments=20):
     for j in range(len(profile)-1):
         y0,r0=profile[j]; y1,r1=profile[j+1]
@@ -128,10 +172,61 @@ def add_humanoid_warrior(x, base, z, main, trim, dark, kind):
     # Distinct hand-held shield and weapon; both are part of the same warrior silhouette.
     box(x-.405,base+.79,z-.035,.105,.39,.19,main)
     box(x-.405,base+.79,z-.14,.065,.28,.035,trim)
-    box(x+.405,base+.91,z-.025,.065,.43,.065,dark)
-    box(x+.405,base+1.18,z-.025,.085,.22,.085,trim)
-    box(x+.405,base+1.36,z-.025,.035,.23,.035,trim)
-    # Role identity is carried by helmet/crest/weapon ornaments, not by a pawn-shaped body.
+    # A faceted blade, crossguard and pommel replace the crude rectangular sword.
+    box(x+.405,base+.91,z-.025,.055,.20,.055,dark)
+    box(x+.405,base+1.015,z-.025,.22,.045,.075,trim)
+    blade_y(x+.405,base+1.03,z-.025,.105,.48,.045,trim)
+    sphere(x+.405,base+.88,z-.025,.065,.065,.065,dark,10,6)
+    # Segmented armor, articulated gauntlets and a cloth mantle give the fighter depth.
+    box(x,base+.70,z-.222,.25,.045,.035,trim)
+    box(x,base+.49,z-.185,.22,.045,.04,trim)
+    for side in (-1,1):
+        sphere(x+side*.31,base+.60,z-.04,.095,.105,.10,trim,10,7)
+        box(x+side*.125,base+.42,z-.13,.12,.10,.045,dark)
+    if kind in ("king","queen","bishop","rook"):
+        cape_panel(x,base,z,dark if dark[0] < .3 else main,trim)
+    # Role identity is carried by distinct armor, mount, crown and spell-focus silhouettes.
+    if kind == "knight":
+        # Mounted cavalry silhouette: armored warhorse beneath the rider.
+        sphere(x,base+.78,z+.10,.255,.235,.39,main,16,10)
+        sphere(x,base+1.02,z-.245,.15,.235,.17,trim,14,9)
+        sphere(x,base+.94,z-.385,.12,.095,.11,dark,12,7)
+        for side in (-1,1):
+            sphere(x+side*.12,base+1.19,z-.27,.045,.09,.045,trim,8,5)
+            for fore_aft in (-1,1):
+                leg_z=z+.10+fore_aft*.22
+                cylinder(x+side*.16,base+.40,leg_z,.055,.045,.42,dark,10)
+                sphere(x+side*.16,base+.19,leg_z-.015,.07,.07,.10,trim,8,5)
+        box(x,base+1.00,z-.39,.12,.035,.035,dark)
+        # Reins and saddle blanket distinguish a cavalry unit from a statue.
+        box(x,base+.91,z+.02,.32,.12,.40,trim)
+        box(x,base+.98,z+.02,.24,.055,.30,dark)
+        if not dark[0] < .3:
+            # Feathered pegasus wings, layered as individual vanes.
+            for side in (-1,1):
+                for feather in range(5):
+                    box(x+side*(.24+feather*.035),base+1.02+feather*.095,z+.10,.19,.075,.13,trim)
+    elif kind == "queen":
+        # Long layered royal gown over the greaves, not a narrow chess-piece stem.
+        lathe(x,z,base,[(.24,.24),(.48,.30),(.78,.25),(1.00,.20)],main,16)
+        cylinder(x,base+1.02,z,.22,.18,.08,trim,16)
+        for side in (-1,1):
+            box(x+side*.18,base+1.37,z-.01,.045,.32,.045,trim)
+        sphere(x,base+1.53,z-.02,.055,.07,.055,trim,10,6)
+    elif kind == "rook":
+        # Heavy fortress guard: broad tower shield and crenellated helm.
+        shield_shape(x-.42,base+.78,z-.17,.30,.52,.09,trim)
+        shield_shape(x-.42,base+.78,z-.225,.23,.43,.035,main)
+        box(x,base+1.20,z-.18,.28,.10,.045,trim)
+        for side in (-1,1):
+            box(x+side*.13,base+1.30,z-.17,.07,.18,.07,dark)
+    elif kind == "bishop":
+        # Hooded cleric and a curved crook with a luminous focal stone.
+        sphere(x,base+1.25,z+.02,.23,.28,.18,dark,14,9)
+        sphere(x,base+1.23,z-.17,.12,.16,.055,trim,12,8)
+        box(x+.28,base+1.03,z,.045,.84,.045,dark)
+        cylinder(x+.28,base+1.48,z,.12,.09,.07,trim,12)
+        sphere(x+.28,base+1.57,z,.085,.10,.085,trim,10,7)
     if kind == "king":
         cylinder(x,base+1.47,z,.20,.16,.07,trim,16)
         for k in range(5):
@@ -176,15 +271,39 @@ def make_piece(file,rank,kind,white,faction=None):
     # Army identity is deliberately restrained: readable medieval silhouettes,
     # not the unrelated elemental/faction cosmetics used by the Reborn concept.
     if faction == "white_army":
-        # Polished human/elven plate, a simple heraldic crest and shield.
+        # Allied human/elven host: bright steel, gilded heraldry and clean facial planes.
         sphere(x,base+1.20,z-.015,.17,.13,.15,trim,14,8)
+        # Pointed elven ear guards and a polished brow crest.
+        for side in (-1,1):
+            box(x+side*.19,base+1.25,z-.02,.15,.045,.055,trim)
+        box(x,base+1.18,z-.205,.16,.045,.025,dark)
+        sphere(x,base+.92,z-.205,.055,.065,.025,trim,8,5)
+        shield_shape(x-.405,base+.78,z-.19,.28,.46,.075,trim)
+        shield_shape(x-.405,base+.78,z-.235,.21,.37,.03,main)
+        # Small sunburst heraldic boss.
+        sphere(x-.405,base+.80,z-.258,.075,.075,.025,trim,10,6)
+        for ray in range(4):
+            box(x-.405,base+.80,z-.285,.018,.20,.018,dark)
+
         box(x,base+1.37,z-.015,.055,.25,.055,trim)
         box(x-.39,base+.77,z-.015,.15,.38,.07,main)
         box(x-.39,base+.77,z-.06,.09,.28,.025,trim)
         sphere(x+.20,base+.90,z-.03,.055,.055,.055,(0.12,0.10,0.08),8,5)
     elif faction == "dark_army":
-        # Undead skull, dark eye sockets, ribbed cuirass and broken crown-spikes.
+        # Undead host: exposed skull, hollow sockets, rib cage and jagged bone trophies.
         sphere(x,base+1.00,z-.19,.17,.19,.13,trim,14,9)
+        # Brow ridge, nasal cavity and jaw teeth make the skull readable from above.
+        box(x,base+1.095,z-.305,.19,.045,.025,trim)
+        sphere(x,base+.91,z-.295,.105,.065,.035,trim,10,6)
+        for tooth in (-2,-1,0,1,2):
+            box(x+tooth*.035,base+.885,z-.33,.018,.045,.018,main)
+        for side in (-1,1):
+            sphere(x+side*.075,base+1.035,z-.315,.032,.04,.018,(.95,.22,.035),8,5)
+            box(x+side*.24,base+1.06,z-.02,.075,.24,.075,trim)
+        # Ragged bone trophies and spine plates.
+        for vertebra in range(4):
+            sphere(x,base+.48+vertebra*.12,z+.17,.075,.055,.07,trim,8,5)
+
         sphere(x-.075,base+1.035,z-.302,.035,.045,.018,dark,8,5)
         sphere(x+.075,base+1.035,z-.302,.035,.045,.018,dark,8,5)
         box(x,base+.69,z-.20,.23,.055,.025,trim)
