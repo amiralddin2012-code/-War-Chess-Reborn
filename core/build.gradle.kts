@@ -1,13 +1,14 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
     androidTarget()
     sourceSets {
         commonMain.dependencies {
-            // Pure Kotlin chess rules and search engine: shared by Android and future iOS.
+            implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
