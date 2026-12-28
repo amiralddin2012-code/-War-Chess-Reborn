@@ -293,6 +293,13 @@ class ChessEngine {
         }
     }
 
+    /** Applies a move only when it is legal in the current position. */
+    fun playMove(move: Move): Boolean {
+        if (legalMoves().none { it == move }) return false
+        makeMove(move)
+        return true
+    }
+
     internal fun makeMove(move: Move): UndoInfo {
         val s = snapshot()
         applyMoveInternal(move)
