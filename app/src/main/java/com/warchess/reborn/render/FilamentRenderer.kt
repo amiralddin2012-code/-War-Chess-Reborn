@@ -52,7 +52,7 @@ class FilamentRenderer(private val context: Context) {
             cameraEntity = EntityManager.get().create()
             camera = e.createCamera(cameraEntity).apply {
                 setExposure(16f, 1f / 125f, 100f)
-                setProjection(45.0, 16.0 / 9.0, 0.1, 100.0)
+                setProjection(45.0, 16.0 / 9.0, 0.1, 100.0, Camera.Fov.VERTICAL)
                 lookAt(0.0, 6.0, 8.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
             }
             view?.camera = camera
@@ -78,7 +78,7 @@ class FilamentRenderer(private val context: Context) {
                     override fun onResized(width: Int, height: Int) {
                         if (height <= 0) return
                         view?.viewport = Viewport(0, 0, width, height)
-                        camera?.setProjection(45.0, width.toDouble() / height, 0.1, 100.0)
+                        camera?.setProjection(45.0, width.toDouble() / height, 0.1, 100.0, Camera.Fov.VERTICAL)
                     }
                 }
             }
