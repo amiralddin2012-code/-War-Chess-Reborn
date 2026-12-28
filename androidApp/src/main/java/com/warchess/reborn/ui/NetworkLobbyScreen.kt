@@ -3,6 +3,8 @@ package com.warchess.reborn.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,11 +38,12 @@ fun NetworkLobbyScreen(vm: NetworkViewModel, onBack: () -> Unit, onEnterGame: ()
     // Auto-navigate when connected
     LaunchedEffect(s.connected) { if (s.connected) onEnterGame() }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .background(Brush.radialGradient(listOf(PurpleMid, PurpleDeep)))
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+        val compact = maxWidth < 600.dp
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.stopAll(); onBack() }) {
                     Icon(Icons.Default.ArrowBack, null, tint = Gold)
@@ -49,79 +52,73 @@ fun NetworkLobbyScreen(vm: NetworkViewModel, onBack: () -> Unit, onEnterGame: ()
             }
             Spacer(Modifier.height(24.dp))
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                // HOST column
-                Column(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.35f)).padding(20.dp)
-                ) {
-                    Text("🖥 استضافة لعبة", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = playerName, onValueChange = { playerName = it },
-                        label = { Text("اسمك") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = { vm.hostGame(context, playerName) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = PurpleDeep)
-                    ) { Text("بدء الاستضافة", fontWeight = FontWeight.Bold) }
+            val hostPanel: @Composable ColumnScope.() -> Unit = {
+                Text("🖥 استضافة لعبة", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = playerName, onValueChange = { playerName = it },
+                    label = { Text("اسم اللاعب") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { vm.hostGame(context, playerName) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = PurpleDeep)
+                ) { Text("إنشاء واستضافة مباراة") }
+                if (s.info.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
-                    Text(s.info, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                    Text(s.info, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
                 }
-
-                // JOIN column
-                Column(
-                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.35f)).padding(20.dp)
-                ) {
-                    Text("🔍 الانضمام للعبة", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { vm.startDiscovery() },
-                            enabled = !s.discovering,
-                            modifier = Modifier.weight(1f)
+            }
+            val joinPanel: @Composable ColumnScope.() -> Unit = {
+                Text("🔍 الانضمام إلى مباراة", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { vm.startDiscovery() }, enabled = !s.discovering, modifier = Modifier.weight(1f)) {
+                        Text(if (s.discovering) "جارٍ البحث…" else "البحث عن مباريات")
+                    }
+                    OutlinedButton(onClick = { vm.stopDiscovery() }, enabled = s.discovering, modifier = Modifier.weight(1f)) {
+                        Text("إيقاف")
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                if (s.services.isEmpty()) {
+                    Text(
+                        if (s.discovering) "يتم البحث عن ألعاب على الشبكة المحلية…" else "لا توجد مباريات مكتشفة حالياً. ابدأ الاستضافة على الجهاز الآخر أولاً.",
+                        color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp
+                    )
+                } else {
+                    s.services.forEach { svc ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(6.dp)).background(PurpleMid.copy(alpha = 0.5f))
+                                .clickable { vm.joinGame(svc) }.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Wifi, null); Spacer(Modifier.width(4.dp))
-                            Text(if (s.discovering) "يبحث..." else "بحث")
-                        }
-                        OutlinedButton(
-                            onClick = { vm.stopDiscovery() },
-                            enabled = s.discovering, modifier = Modifier.weight(1f)
-                        ) { Text("إيقاف") }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    if (s.services.isEmpty()) {
-                        Text("لا توجد خدمات مكتشفة", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
-                    } else {
-                        LazyColumn {
-                            items(s.services) { svc ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(PurpleMid.copy(alpha = 0.5f))
-                                        .clickable { vm.joinGame(svc) }.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.Wifi, null, tint = Gold)
-                                    Spacer(Modifier.width(8.dp))
-                                    Column {
-                                        Text(svc.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                        Text("${svc.host}:${svc.port}",
-                                            color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
-                                    }
-                                }
+                            Icon(Icons.Default.Wifi, null, tint = Gold)
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(svc.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("${svc.host}:${svc.port}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                             }
+                            Text("انضمام", color = Gold, fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (s.error.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("⚠ ${s.error}", color = Danger, fontSize = 12.sp)
-                    }
+                }
+                if (s.error.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("⚠ ${s.error}", color = Danger, fontSize = 12.sp)
+                }
+            }
+            if (compact) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(16.dp), content = hostPanel)
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(16.dp), content = joinPanel)
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(16.dp), content = hostPanel)
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(16.dp), content = joinPanel)
                 }
             }
         }
