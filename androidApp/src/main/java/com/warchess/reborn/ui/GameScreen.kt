@@ -70,20 +70,23 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
+            .safeDrawingPadding()
             .background(Brush.radialGradient(listOf(PurpleMid, PurpleDeep)))
     ) {
         val compact = maxWidth < 680.dp
-        // Reserve room for the HUD while adapting the 3D battlefield to every viewport.
-        val tacticalInsetWidth = maxWidth * 0.34f
+        val landscape = maxWidth > maxHeight
+        // In landscape, allocate the remaining viewport to the battlefield instead
+        // of forcing a tall scrollable page that clips the audio controls.
+        val tacticalInsetWidth = (maxWidth * 0.24f).coerceIn(112.dp, 210.dp)
         val stageHeight = minOf(
             maxWidth * (9f / 16f),
-            (maxHeight - if (compact) 150.dp else 175.dp).coerceAtLeast(150.dp)
+            (maxHeight - if (compact) 150.dp else 175.dp).coerceAtLeast(120.dp)
         )
         Column(
             modifier = Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(if (compact) 8.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .then(if (landscape) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .padding(if (compact) 6.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 5.dp else 10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
@@ -107,7 +110,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
             }
 
             // Both boards are live views of the exact same GameViewModel position.
-            Text("طريقة عرض الرقعتين", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            if (!landscape) Text("طريقة عرض الرقعتين", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -133,7 +136,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
 
             when (boardMode) {
                 BoardDisplayMode.BOTH -> Box(
-                    modifier = Modifier.fillMaxWidth().height(stageHeight)
+                    modifier = if (landscape) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(stageHeight)
                 ) {
                     // Main battlefield fills the available landscape viewport.
                     FilamentGameView(
@@ -150,7 +153,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     )
                     // Reference-style tactical 2D inset: compact, framed, and live.
                     Column(
-                        modifier = Modifier.align(Alignment.TopEnd)
+                        modifier = Modifier.align(Alignment.TopRight)
                             .padding(8.dp)
                             .widthIn(max = tacticalInsetWidth)
                             .fillMaxWidth(0.34f)
@@ -181,7 +184,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     }
                 }
                 BoardDisplayMode.THREE_D -> FilamentGameView(
-                    modifier = Modifier.fillMaxWidth().height(stageHeight),
+                    modifier = if (landscape) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(stageHeight),
                     flipped = flipped,
                     board = s.board,
                     selected = s.selected,
@@ -193,7 +196,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                     onSquareTap = vm::tapSquare
                 )
                 BoardDisplayMode.TWO_D -> Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = if (landscape) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     ChessBoard2D(
@@ -231,28 +234,30 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                 Text("${(musicVolume * 100).toInt()}%", color = Gold, fontSize = 10.sp)
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.4f))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    "النقلات: ${s.moveHistory.takeLast(4).joinToString("  ")}",
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = 11.sp,
-                    maxLines = 2,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    "${s.moveHistory.size}",
-                    color = Gold,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            if (!landscape) {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.4f))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "النقلات: ${s.moveHistory.takeLast(4).joinToString("  ")}",
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontSize = 11.sp,
+                        maxLines = 2,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "${s.moveHistory.size}",
+                        color = Gold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                }
         }
 
         if (s.promotionPending != null) {
