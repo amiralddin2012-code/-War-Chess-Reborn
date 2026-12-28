@@ -3,8 +3,8 @@ package com.warchess.reborn.render
 import android.content.Context
 
 /**
- * Checks availability of optional 3D assets.
- * If missing, the app uses Canvas 2.5D instead.
+ * Verifies the procedural fantasy arena assets packaged into the Android app.
+ * A missing asset is a deployment error; it must not be described as a completed 3D scene.
  */
 object AssetPreloader {
 
@@ -15,6 +15,8 @@ object AssetPreloader {
         hasGltfBoard(context) && hasGltfPieces(context)
 
     private fun assetExists(context: Context, path: String): Boolean = try {
-        context.assets.open(path).use { true }
-    } catch (e: Exception) { false }
+        context.assets.open(path).use { it.read() >= 0 }
+    } catch (e: Exception) {
+        false
+    }
 }
