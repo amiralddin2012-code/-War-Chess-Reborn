@@ -341,6 +341,21 @@ private fun ChessBoard2D(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+                        // Coordinate labels follow the same orientation as the 3D camera.
+                        if (displayRow == 7 || displayFile == 0) {
+                            val coordinate = buildString {
+                                if (displayRow == 7) append(('a'.code + file).toChar())
+                                if (displayFile == 0) append(rank + 1)
+                            }
+                            Text(
+                                text = coordinate,
+                                modifier = Modifier.align(Alignment.BottomStart).padding(2.dp),
+                                color = if (isLight) Color(0xFF4A3526) else Color(0xFFE9D9B9),
+                                fontSize = 8.sp,
+                                lineHeight = 8.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
