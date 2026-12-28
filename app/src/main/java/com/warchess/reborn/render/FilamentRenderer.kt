@@ -136,7 +136,6 @@ class FilamentRenderer(private val context: Context) {
         val sc = swapChain ?: return
 
         resourceLoader?.asyncUpdateLoad()
-        assetLoader?.gc()
 
         val time = frameTimeNanos / 1_000_000_000.0
         val cx = kotlin.math.cos(time * 0.15) * 8.0
@@ -182,7 +181,7 @@ class FilamentRenderer(private val context: Context) {
             cameraEntity = 0
         }
         if (sunEntity != 0) {
-            engine?.destroyLightComponent(sunEntity)
+            engine?.destroyEntity(sunEntity)
             EntityManager.get().destroy(sunEntity)
             sunEntity = 0
         }
