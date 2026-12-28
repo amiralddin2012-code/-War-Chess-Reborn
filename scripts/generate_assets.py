@@ -146,7 +146,52 @@ def add_warrior_armor(x, base, z, main, trim, dark, kind):
 
 
 def add_humanoid_warrior(x, base, z, main, trim, dark, kind, faction=None):
-    """Build a readable bipedal fantasy combatant instead of a chess-token column."""
+    """Build a distinct fantasy combatant; knights use a mounted silhouette."""
+    if kind == "knight":
+        # Separate quadruped mount and rider: do not stack a human statue inside a horse.
+        sphere(x,base+.72,z+.12,.34,.25,.52,main,16,10)
+        sphere(x,base+.96,z-.30,.17,.27,.20,trim,14,9)
+        sphere(x,base+.88,z-.47,.145,.105,.15,dark,12,7)
+        box(x,base+.84,z-.565,.16,.045,.045,trim)
+        for side in (-1,1):
+            for fore_aft in (-1,1):
+                leg_z=z+.12+fore_aft*.31
+                cylinder(x+side*.22,base+.39,leg_z,.060,.045,.43,main,10)
+                sphere(x+side*.22,base+.17,leg_z-.015,.075,.065,.11,trim,8,5)
+        # Saddle and barding.
+        box(x,base+.96,z+.04,.39,.14,.48,trim)
+        box(x,base+.99,z+.04,.30,.075,.37,dark)
+        # Rider torso, head, shoulders and weapon are visibly above the saddle.
+        sphere(x,base+1.25,z+.02,.21,.25,.16,main,14,9)
+        sphere(x,base+1.56,z-.035,.145,.18,.13,trim,14,9)
+        box(x,base+1.55,z-.15,.16,.06,.035,dark)
+        for side in (-1,1):
+            sphere(x+side*.22,base+1.35,z+.01,.10,.11,.11,trim,9,6)
+            cylinder(x+side*.30,base+1.17,z-.02,.055,.05,.27,main,8)
+        # Raised sword and shield.
+        box(x+.39,base+1.44,z-.02,.045,.35,.045,trim)
+        box(x+.39,base+1.61,z-.02,.18,.04,.055,dark)
+        shield_shape(x-.34,base+1.18,z-.10,.22,.34,.06,trim)
+        if faction == "dark_army":
+            # Skeletal mount: visible rib cage, spine and bone face.
+            for rib in range(5):
+                box(x,base+.58+rib*.075,z+.28,.42,.035,.035,trim)
+            for vertebra in range(5):
+                sphere(x,base+.78+vertebra*.065,z+.43,.055,.045,.055,trim,8,5)
+            sphere(x,base+.91,z-.47,.15,.11,.15,trim,12,7)
+            for eye in (-1,1):
+                sphere(x+eye*.065,base+.94,z-.565,.025,.025,.018,(.95,.12,.025),8,5)
+            for side in (-1,1):
+                box(x+side*.24,base+1.08,z+.03,.05,.25,.05,dark)
+        else:
+            # Pegasus wings fan outward and upward from the saddle.
+            for side in (-1,1):
+                for feather in range(7):
+                    box(x+side*(.28+feather*.045),base+1.04+feather*.095,z+.10,
+                        .22,.075,.12,trim)
+            for feather in range(3):
+                box(x+(feather-1)*.055,base+1.72+feather*.045,z-.18,.045,.16,.045,trim)
+        return
     # Boots, greaves, articulated legs and a waist make the silhouette unmistakably humanoid.
     for side in (-1, 1):
         box(x+side*.125,base+.235,z-.055,.17,.13,.29,dark)
@@ -326,14 +371,7 @@ def make_piece(file,rank,kind,white,faction=None):
     # Procedural meshes are not yet skeletal-rigged or hand-animated.
     if faction == "white_army":
         if kind == "knight":
-            # Pegasus Knight: equine head, long neck and feathered wings.
-            sphere(x,base+1.00,z-.18,.20,.27,.19,trim,16,10)
-            box(x,base+1.20,z-.18,.10,.34,.10,main)
-            for side in (-1,1):
-                for feather in range(4):
-                    box(x+side*(.28+feather*.035),base+1.05+feather*.13,z+.02,.22,.09,.16,trim)
-                sphere(x+side*.11,base+1.18,z-.29,.035,.035,.025,dark,8,5)
-            box(x,base+1.43,z-.04,.055,.22,.055,trim)
+            pass  # The complete Pegasus-and-rider silhouette is built above.
         elif kind == "queen":
             # Elven Queen: long royal silhouette, swept ears and jeweled circlet.
             lathe(x,z,base,[(.22,.29),(.42,.34),(.68,.27),(.94,.20),(1.08,.17)],main,18)
@@ -371,13 +409,7 @@ def make_piece(file,rank,kind,white,faction=None):
             sphere(x+.30,base+1.52,z,.07,.13,.07,trim,8,5)
     elif faction == "dark_army":
         if kind == "knight":
-            # Skeletal war mount: skull muzzle, exposed spine and jagged mane.
-            sphere(x,base+.99,z-.20,.22,.22,.18,trim,14,9)
-            box(x,base+.85,z-.20,.28,.10,.12,dark)
-            for vertebra in range(5):
-                sphere(x,base+1.05+vertebra*.10,z+.02,.11,.08,.10,trim,8,5)
-            for side in (-1,1):
-                box(x+side*.15,base+1.28,z-.05,.055,.32,.055,trim)
+            pass  # The complete skeletal mount-and-rider silhouette is built above.
         elif kind == "queen":
             # Dark Queen sorceress: hood, face opening and crooked staff.
             sphere(x,base+1.20,z,.23,.28,.19,dark,16,10)
@@ -503,8 +535,8 @@ def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
 
     ground = dark_stone(name)
     # Continuous terrain apron surrounding the 8x8 battlefield.
-    box(0,-.08,0,15.2,.22,15.2,floor_color)
-    box(0,.035,0,14.9,.035,14.9,ground)
+    box(0,-.08,0,30.2,.22,30.2,floor_color)
+    box(0,.035,0,29.9,.035,29.9,ground)
 
     # Natural terrain patches around the perimeter; keep the playable 8x8 clear.
     for sx,sz,scale in [(-6.0,-5.7,1.0),(6.1,-5.9,.82),(-6.2,5.8,.9),(6.0,5.9,1.1)]:
