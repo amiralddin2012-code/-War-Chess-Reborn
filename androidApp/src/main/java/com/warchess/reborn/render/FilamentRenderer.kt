@@ -41,6 +41,8 @@ class FilamentRenderer(private val context: Context) {
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activeHighlightInstances = mutableListOf<FilamentInstance>()
     private var lastBoardSnapshot: List<Piece?>? = null
+    private var lastFactionSnapshot: Pair<String, String>? = null
+    private var currentArena: String = "board_arena"
     private var lastHighlightSnapshot: Triple<Int?, Set<Int>, Pair<Int, Int>?>? = null
     private var indirectLight: IndirectLight? = null
     private var cameraController: CameraController? = null
@@ -103,12 +105,18 @@ class FilamentRenderer(private val context: Context) {
     }
 
     /** Synchronizes independent Filament instances with the authoritative chess-engine board. */
-    fun updateBoard(board: List<Piece?>) {
-        if (!isAvailable || lastBoardSnapshot == board) return
+    fun updateBoard(
+        board: List<Piece?>,
+        whiteFaction: String = "celestial",
+        blackFaction: String = "infernal"
+    ) {
+        val factionSnapshot = whiteFaction to blackFaction
+        if (!isAvailable || (lastBoardSnapshot == board && lastFactionSnapshot == factionSnapshot)) return
         val e = engine ?: return
         val s = scene ?: return
         val loader = assetLoader ?: return
         lastBoardSnapshot = board.toList()
+        lastFactionSnapshot = factionSnapshot
 
         activePieceInstances.forEach { s.removeEntities(it.entities) }
         activePieceInstances.clear()
@@ -116,7 +124,8 @@ class FilamentRenderer(private val context: Context) {
 
         board.forEachIndexed { square, piece ->
             if (piece == null) return@forEachIndexed
-            val key = "piece_" + piece.color.name.lowercase() + "_" + piece.type.name.lowercase()
+            val faction = if (piece.color == com.warchess.reborn.engine.Color.WHITE) whiteFaction else blackFaction
+            val key = "faction_" + faction + "_" + piece.type.name.lowercase()
             val asset = pieceAssets[key] ?: loadPieceAsset(key) ?: return@forEachIndexed
             val pool = piecePools.getOrPut(key) { mutableListOf() }
             val slot = used[key] ?: 0
@@ -133,6 +142,22 @@ class FilamentRenderer(private val context: Context) {
             s.addEntities(instance.entities)
             activePieceInstances += instance
         }
+    }
+
+    /** Switches the loaded battlefield without recreating the Filament engine. */
+    fun setArena(arenaId: String) {
+        val allowed = setOf("desert", "enchanted_forest", "frozen_wastes", "graveyard", "catacombs", "sky_sanctum")
+        val safeId = arenaId.takeIf { it in allowed } ?: "sky_sanctum"
+        val path = "arena_" + safeId + ".glb"
+        if (!isAvailable || currentArena == path) return
+        boardAsset?.let { asset ->
+            scene?.removeEntities(asset.entities)
+            scene?.removeEntities(asset.lightEntities)
+            assetLoader?.destroyAsset(asset)
+        }
+        boardAsset = null
+        currentArena = path
+        loadGltfIfAvailable("models/" + path)
     }
 
     /** Draws selected, legal-destination and last-move frames directly in the 3D scene. */
@@ -266,6 +291,8 @@ class FilamentRenderer(private val context: Context) {
         activeHighlightInstances.clear()
         lastHighlightSnapshot = null
         lastBoardSnapshot = null
+        lastFactionSnapshot = null
+        currentArena = "board_arena"
         highlightAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
         highlightAssets.clear()
         highlightPools.clear()
