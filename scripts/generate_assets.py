@@ -193,7 +193,7 @@ def write_glb(path):
     print(f"Generated {path}: {total} bytes, {len(VERTS)} vertices")
 
 
-def make_biome_arena(name, floor_color, tile_a, tile_b, accent):
+def make_biome_arena(out, name, floor_color, tile_a, tile_b, accent):
     global VERTS,NORMALS,COLORS,INDICES
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
     box(0,0,0,8.9,.30,8.9,floor_color)
@@ -226,7 +226,7 @@ def make_biome_arena(name, floor_color, tile_a, tile_b, accent):
                 sphere(px,1.42,pos,.22,.24,.22,tile_a,10,6)
     write_glb(os.path.join(out,"arena_"+name+".glb"))
 
-def make_combat_effect(name, color, secondary):
+def make_combat_effect(out, name, color, secondary):
     global VERTS,NORMALS,COLORS,INDICES
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
     if name in ("fire_blast","impact_burst"):
@@ -279,7 +279,7 @@ def main():
     write_glb(os.path.join(out,"board_arena.glb"))
 
     # Six complete biome arena variants, each with a distinct palette and landmarks.
-    make_biome_arena("desert",(.30,.19,.10),(.78,.59,.32),(.39,.27,.17),(.80,.48,.17))
+    make_biome_arena(out,"desert",(.30,.19,.10),(.78,.59,.32),(.39,.27,.17),(.80,.48,.17))
     make_biome_arena("enchanted_forest",(.05,.13,.10),(.31,.48,.28),(.10,.23,.17),(.45,.67,.29))
     make_biome_arena("frozen_wastes",(.12,.20,.29),(.67,.81,.91),(.25,.39,.53),(.47,.80,.96))
     make_biome_arena("graveyard",(.10,.10,.13),(.40,.39,.39),(.17,.18,.21),(.50,.45,.43))
@@ -287,9 +287,10 @@ def main():
     make_biome_arena("sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
     # Keep a production-ready default arena asset at the established runtime path.
     make_biome_arena("sky_sanctum",(.17,.18,.28),(.76,.72,.59),(.34,.39,.50),(.94,.73,.32))
-    os.replace(os.path.join(out,"arena_sky_sanctum.glb"),os.path.join(out,"board_arena.glb"))
+    import shutil
+    shutil.copyfile(os.path.join(out,"arena_sky_sanctum.glb"),os.path.join(out,"board_arena.glb"))
     # Elemental combat meshes are authored as reusable board-space VFX assets.
-    make_combat_effect("fire_blast",(.95,.18,.035),(1.0,.62,.08))
+    make_combat_effect(out,"fire_blast",(.95,.18,.035),(1.0,.62,.08))
     make_combat_effect("ice_shield",(.18,.65,.95),(.76,.95,1.0))
     make_combat_effect("holy_aura",(1.0,.75,.18),(1.0,.94,.62))
     make_combat_effect("shadow_veil",(.10,.06,.18),(.48,.18,.78))
