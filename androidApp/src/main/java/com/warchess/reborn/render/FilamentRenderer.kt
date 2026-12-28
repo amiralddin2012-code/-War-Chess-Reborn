@@ -44,18 +44,21 @@ class FilamentRenderer(private val context: Context) {
         val fromRank: Float,
         val toFile: Float,
         val toRank: Float,
-        val startedAtNanos: Long
+        val startedAtNanos: Long,
+        val transform: FloatArray = FloatArray(16)
     )
     private data class ImpactAnimation(
         val instance: FilamentInstance,
         val square: Int,
-        val startedAtNanos: Long
+        val startedAtNanos: Long,
+        val transform: FloatArray = FloatArray(16)
     )
     private data class PieceIdleAnimation(
         val instance: FilamentInstance,
         val file: Float,
         val rank: Float,
-        val phase: Float
+        val phase: Float,
+        val transform: FloatArray = FloatArray(16)
     )
     private val pieceMoveAnimations = mutableListOf<PieceMoveAnimation>()
     private val pieceIdleAnimations = mutableListOf<PieceIdleAnimation>()
@@ -366,7 +369,7 @@ class FilamentRenderer(private val context: Context) {
                 val lift = sin(raw * Math.PI).toFloat() * PIECE_MOVE_LIFT
                 val file = animation.fromFile + (animation.toFile - animation.fromFile) * eased
                 val rank = animation.fromRank + (animation.toRank - animation.fromRank) * eased
-                val transform = FloatArray(16)
+                val transform = animation.transform
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(transform, 0, file, PIECE_BOARD_OFFSET_Y + lift, rank)
                 // Apply the brief attack/landing turn before committing the transform.
@@ -383,14 +386,14 @@ class FilamentRenderer(private val context: Context) {
             }
         }
         if (pieceIdleAnimations.isNotEmpty()) {
-            val moving = pieceMoveAnimations.mapTo(mutableSetOf()) { it.instance }
+            val moving = pieceMoveAnimations
             val seconds = frameTimeNanos / 1_000_000_000.0
             val filamentEngine = engine
             pieceIdleAnimations.forEach { idle ->
-                if (idle.instance in moving) return@forEach
+                if (moving.any { it.instance === idle.instance }) return@forEach
                 val breathing = sin(seconds * 2.15 + idle.phase).toFloat() * 0.024f
                 val sway = sin(seconds * 1.35 + idle.phase).toFloat() * 1.25f
-                val transform = FloatArray(16)
+                val transform = animation.transform
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(
                     transform, 0, idle.file, PIECE_BOARD_OFFSET_Y + breathing, idle.rank
@@ -414,7 +417,7 @@ class FilamentRenderer(private val context: Context) {
                 val eased = raw * raw * (3f - 2f * raw)
                 val scale = 0.28f + eased * 1.55f
                 val lift = sin(raw * Math.PI).toFloat() * 0.16f
-                val transform = FloatArray(16)
+                val transform = animation.transform
                 android.opengl.Matrix.setIdentityM(transform, 0)
                 android.opengl.Matrix.translateM(
                     transform, 0,
