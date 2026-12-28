@@ -22,7 +22,7 @@ FILES = (
     f"faction_{faction}_{kind}.glb"
     for faction in (
         "celestial", "emerald", "frostborn", "royal", "stormweaver",
-        "bone", "crimson", "shadow", "plague", "infernal"
+        "bone", "crimson", "shadow", "plague", "infernal", "white_army", "dark_army"
     )
     for kind in ("pawn", "rook", "knight", "bishop", "queen", "king")
 ) + ("highlight_selected.glb", "highlight_legal.glb", "highlight_last.glb")
