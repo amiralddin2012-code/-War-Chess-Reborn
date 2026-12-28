@@ -69,8 +69,7 @@ fun FilamentGameView(
             controller.setFlipped(flipped)
             renderer.updateBoard(board)
             renderer.updateHighlights(selected, legalSquares, lastMove)
-        },
-        onRelease = { renderer.destroy() }
+        }
     )
 
     DisposableEffect(renderer, lifecycleOwner) {
