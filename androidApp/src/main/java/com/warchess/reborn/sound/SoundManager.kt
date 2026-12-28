@@ -7,9 +7,10 @@ class SoundManager(context: Context) {
     private val engine = WarChessAudioEngine(context)
 
     fun move() = engine.playStoneImpact()
-    fun capture() = engine.playSwordClash(1.0f)
+    fun capture() { engine.playSwordClash(1.0f); engine.playStoneImpact() }
     fun check() = engine.playMagic(dreamy = true)
     fun win() = engine.playHolyChime()
+    fun promotion() = engine.playPromotion()
     fun lose() = engine.playShadowPulse()
     fun select() = engine.playArrowFly()
     fun puzzleSolved() = engine.playHolyChime()
