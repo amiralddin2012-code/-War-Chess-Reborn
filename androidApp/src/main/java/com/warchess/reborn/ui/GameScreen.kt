@@ -156,7 +156,7 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
                         modifier = Modifier.align(Alignment.TopRight)
                             .padding(8.dp)
                             .widthIn(max = tacticalInsetWidth)
-                            .fillMaxWidth(0.34f)
+                            .fillMaxWidth(0.58f)
                             .clip(RoundedCornerShape(5.dp))
                             .background(Color(0xE817171B))
                             .border(2.dp, Color(0xFFC9A45C), RoundedCornerShape(5.dp))
