@@ -22,7 +22,7 @@ The Android source tree has been moved into `androidApp/src/main`; shared rules,
 ## Build and validate
 
 ```bash
-gradle :core:compileKotlinAndroid
+gradle :core:compileDebugKotlinAndroid
 gradle :core:allTests
 gradle :androidApp:assembleDebug
 gradle :androidApp:testDebugUnitTest
