@@ -38,7 +38,7 @@ jobs:
       - name: Generate development 3D assets
         run: python3 scripts/generate_assets.py
       - name: Compile shared Kotlin core
-        run: gradle :core:compileKotlinAndroid --no-daemon
+        run: gradle :core:compileDebugKotlinAndroid --no-daemon
       - name: Run shared engine tests
         run: gradle :core:allTests --no-daemon
       - name: Assemble Android debug APK
