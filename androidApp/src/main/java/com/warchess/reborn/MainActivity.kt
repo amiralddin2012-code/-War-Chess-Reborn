@@ -34,6 +34,7 @@ sealed class Screen {
     object PuzzleList : Screen()
     data class PuzzlePlay(val puzzle: Puzzle) : Screen()
     data class Game(val mission: Mission? = null) : Screen()
+    object Options : Screen()
     object NetworkLobby : Screen()
     object NetworkGame : Screen()
 }
@@ -81,10 +82,16 @@ fun AppRoot() {
 
     var screen by remember { mutableStateOf<Screen>(Screen.Menu) }
     var infoDialog by remember { mutableStateOf<String?>(null) }
+    var soundEnabled by remember { mutableStateOf(true) }
+    var soundVolume by remember { mutableFloatStateOf(0.75f) }
+
+    LaunchedEffect(soundEnabled, soundVolume) {
+        sound.setVolume(if (soundEnabled) soundVolume else 0f)
+    }
 
     BackHandler(enabled = screen !is Screen.Menu) {
         screen = when (screen) {
-            is Screen.Game, is Screen.PuzzleList, Screen.NewGameSetup, Screen.Campaign, Screen.NetworkLobby -> Screen.Menu
+            is Screen.Game, is Screen.PuzzleList, Screen.NewGameSetup, Screen.Campaign, Screen.Options, Screen.NetworkLobby -> Screen.Menu
             is Screen.PuzzlePlay -> Screen.PuzzleList
             Screen.NetworkGame -> { netVm.stopAll(); Screen.Menu }
             else -> Screen.Menu
@@ -105,7 +112,7 @@ fun AppRoot() {
             onNewGame = { screen = Screen.NewGameSetup },
             onLoadGame = { infoDialog = "Load Game is listed in the original menu. Persistent save-slot support is not implemented yet; it will be added with the save/load reconstruction." },
             onNetworkGame = { screen = Screen.NetworkLobby },
-            onOptions = { infoDialog = "Options panel reconstruction is next: camera, board visibility, captured pieces, status, gamma, sound and music." },
+            onOptions = { screen = Screen.Options },
             onHelp = { infoDialog = "War Chess help: select one of your pieces, then choose a highlighted legal destination. Captures will use the original attack/death presentation." },
             onCredits = { infoDialog = "Original game: Super Empire Interactive. Reborn is an independent reconstruction and does not include proprietary original assets." },
             onExit = { (currentContext as? Activity)?.finish() }
@@ -124,6 +131,13 @@ fun AppRoot() {
                 )
                 screen = Screen.Game()
             },
+            onBack = { screen = Screen.Menu }
+        )
+        Screen.Options -> OptionsScreen(
+            soundEnabled = soundEnabled,
+            soundVolume = soundVolume,
+            onSoundEnabledChange = { soundEnabled = it },
+            onSoundVolumeChange = { soundVolume = it },
             onBack = { screen = Screen.Menu }
         )
         Screen.Campaign -> CampaignScreen(
