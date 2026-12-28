@@ -119,6 +119,48 @@ def make_piece(file,rank,kind,white,faction=None):
         box(x,base+1.53,z,.09,.38,.09,trim)
         box(x,base+1.53,z,.34,.09,.09,trim)
 
+    if faction is not None:
+        # Distinct faction silhouettes and readable ornaments at board scale.
+        if faction == "celestial":
+            sphere(x,base+1.52,z,.31,.055,.31,trim,16,6)
+            for side in (-1,1): box(x+side*.30,base+1.00,z,.10,.62,.20,trim)
+        elif faction == "emerald":
+            for side in (-1,1):
+                sphere(x+side*.20,base+1.18,z,.12,.34,.12,trim,10,7)
+                sphere(x+side*.27,base+1.43,z,.10,.12,.10,main,10,6)
+        elif faction == "frostborn":
+            for side in (-1,1):
+                box(x+side*.22,base+1.18,z,.10,.58,.10,trim)
+                box(x+side*.22,base+1.42,z,.24,.10,.10,trim)
+        elif faction == "royal":
+            cylinder(x,base+1.42,z,.31,.24,.10,trim,12)
+            for k in range(5):
+                a=2*math.pi*k/5
+                sphere(x+.24*math.cos(a),base+1.53,z+.24*math.sin(a),.07,.12,.07,trim,8,5)
+        elif faction == "stormweaver":
+            for side in (-1,1):
+                sphere(x+side*.29,base+1.08,z,.12,.12,.12,trim,10,6)
+                box(x+side*.25,base+1.38,z,.07,.45,.07,trim)
+        elif faction == "bone":
+            for side in (-1,1):
+                box(x+side*.23,base+1.20,z,.09,.48,.09,trim)
+                sphere(x+side*.23,base+1.46,z,.09,.09,.09,main,8,5)
+        elif faction == "crimson":
+            for side in (-1,1):
+                box(x+side*.19,base+1.35,z-.05,.10,.42,.10,trim)
+                sphere(x+side*.19,base+1.57,z-.05,.08,.08,.08,trim,8,5)
+        elif faction == "shadow":
+            sphere(x,base+1.20,z,.34,.48,.12,dark,12,8)
+            box(x,base+1.62,z,.08,.34,.08,trim)
+        elif faction == "plague":
+            for side in (-1,1):
+                sphere(x+side*.22,base+1.10,z,.13,.22,.13,trim,10,6)
+                sphere(x+side*.22,base+1.35,z,.08,.08,.08,main,8,5)
+        elif faction == "infernal":
+            for side in (-1,1):
+                box(x+side*.19,base+1.39,z-.04,.09,.40,.09,trim)
+                sphere(x+side*.19,base+1.60,z-.04,.08,.09,.08,trim,8,5)
+
 def write_glb(path):
     if not VERTS: raise RuntimeError("empty geometry")
     pos=b''.join(struct.pack('<3f',*p) for p in VERTS)
@@ -193,6 +235,20 @@ def main():
         box(-0.46,0.008,0.0,thickness,0.016,0.92,color)
         box(0.46,0.008,0.0,thickness,0.016,0.92,color)
         write_glb(os.path.join(out,name+".glb"))
+    # Ten distinct factions, six roles each. The active armies default to Celestial
+    # Order and Infernal Court; all other faction GLBs are ready for selection.
+    for faction in FACTIONS:
+        for kind in ("pawn", "rook", "knight", "bishop", "queen", "king"):
+            VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+            make_piece(3.5,3.5,kind,faction in ("celestial","emerald","frostborn","royal","stormweaver"),faction)
+            write_glb(os.path.join(out,"faction_"+faction+"_"+kind+".glb"))
+    for kind in ("pawn", "rook", "knight", "bishop", "queen", "king"):
+        VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+        make_piece(3.5,3.5,kind,True,"celestial")
+        write_glb(os.path.join(out,"piece_white_"+kind+".glb"))
+        VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
+        make_piece(3.5,3.5,kind,False,"infernal")
+        write_glb(os.path.join(out,"piece_black_"+kind+".glb"))
     # Compatibility bundle retained for existing asset validation / tooling.
     VERTS=[]; NORMALS=[]; COLORS=[]; INDICES=[]
     order=["rook","knight","bishop","queen","king","bishop","knight","rook"]
