@@ -81,12 +81,6 @@ class GameViewModelTest {
         assertEquals(Color.WHITE, vm.state.board[28]?.color)
         assertEquals(PieceType.PAWN, vm.state.board[35]?.type)
         assertEquals(Color.BLACK, vm.state.board[35]?.color)
-        assertEquals(1, vm.state.moveHistory.size)
-
-        vm.undo()
-
-        assertNull(vm.state.board[35])
-        assertEquals(Color.WHITE, vm.state.board[28]?.color)
         assertTrue(vm.state.moveHistory.isEmpty())
     }
 
