@@ -160,7 +160,7 @@ class ChessEngine {
         } else out.add(Move(from, to, PieceType.PAWN, p.color, cap))
     }
 
-    private fun genOffset(sq: Int, p: Piece, offs: IntArray, out: MutableList<Move>) {
+    private fun genOffset(sq: Int, p: Piece, offs: Array<Pair<Int, Int>>, out: MutableList<Move>) {
         val r = sq / 8; val f = sq % 8
         for ((dr, df) in offs) {
             val nr = r + dr; val nf = f + df
@@ -172,7 +172,7 @@ class ChessEngine {
         }
     }
 
-    private fun genSlide(sq: Int, p: Piece, dirs: IntArray, out: MutableList<Move>) {
+    private fun genSlide(sq: Int, p: Piece, dirs: Array<Pair<Int, Int>>, out: MutableList<Move>) {
         val r0 = sq / 8; val f0 = sq % 8
         for ((dr, df) in dirs) {
             var r = r0 + dr; var f = f0 + df
