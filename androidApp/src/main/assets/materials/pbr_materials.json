@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "materials": {
+    "ivory_marble": {"baseColor":[0.86,0.79,0.63,1.0],"metallic":0.08,"roughness":0.28},
+    "obsidian_steel": {"baseColor":[0.10,0.12,0.17,1.0],"metallic":0.82,"roughness":0.24},
+    "war_gold": {"baseColor":[0.83,0.54,0.12,1.0],"metallic":0.9,"roughness":0.2},
+    "blood_enamel": {"baseColor":[0.34,0.035,0.045,1.0],"metallic":0.42,"roughness":0.3}
+  }
+}
