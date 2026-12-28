@@ -37,6 +37,9 @@ class FilamentRenderer(private val context: Context) {
     private val pieceAssets = linkedMapOf<String, FilamentAsset>()
     private val piecePools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activePieceInstances = mutableListOf<FilamentInstance>()
+    private val highlightAssets = linkedMapOf<String, FilamentAsset>()
+    private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
+    private val activeHighlightInstances = mutableListOf<FilamentInstance>()
     private var indirectLight: IndirectLight? = null
     private var cameraController: CameraController? = null
     private var fallbackOrbit = true
@@ -129,6 +132,53 @@ class FilamentRenderer(private val context: Context) {
         }
     }
 
+    /** Draws selected, legal-destination and last-move frames directly in the 3D scene. */
+    fun updateHighlights(selected: Int?, legalSquares: Set<Int>, lastMove: Pair<Int, Int>?) {
+        if (!isAvailable) return
+        val e = engine ?: return
+        val s = scene ?: return
+        val loader = assetLoader ?: return
+        activeHighlightInstances.forEach { s.removeEntities(it.entities) }
+        activeHighlightInstances.clear()
+        val requests = mutableListOf<Pair<String, Int>>()
+        lastMove?.let {
+            requests += "highlight_last" to it.first
+            requests += "highlight_last" to it.second
+        }
+        selected?.let { requests += "highlight_selected" to it }
+        legalSquares.forEach { requests += "highlight_legal" to it }
+        val used = mutableMapOf<String, Int>()
+        requests.distinct().forEach { (key, square) ->
+            val asset = highlightAssets[key] ?: loadHighlightAsset(key) ?: return@forEach
+            val pool = highlightPools.getOrPut(key) { mutableListOf() }
+            val slot = used[key] ?: 0
+            val instance = pool.getOrNull(slot) ?: loader.createInstance(asset)?.also { pool.add(it) }
+                ?: return@forEach
+            used[key] = slot + 1
+            val transform = FloatArray(16)
+            android.opengl.Matrix.setIdentityM(transform, 0)
+            android.opengl.Matrix.translateM(transform, 0, square % 8 - 3.5f, HIGHLIGHT_BOARD_HEIGHT, square / 8 - 3.5f)
+            e.transformManager.setTransform(e.transformManager.getInstance(instance.root), transform)
+            s.addEntities(instance.entities)
+            activeHighlightInstances += instance
+        }
+    }
+
+    private fun loadHighlightAsset(key: String): FilamentAsset? {
+        val loader = assetLoader ?: return null
+        val resources = resourceLoader ?: return null
+        return try {
+            val bytes = context.assets.open("models/" + key + ".glb").use { it.readBytes() }
+            val asset = loader.createAsset(ByteBuffer.wrap(bytes)) ?: return null
+            resources.asyncBeginLoad(asset)
+            highlightAssets[key] = asset
+            asset
+        } catch (t: Throwable) {
+            android.util.Log.e(TAG, "Unable to load board highlight: " + key, t)
+            null
+        }
+    }
+
     private fun loadPieceAsset(key: String): FilamentAsset? {
         val loader = assetLoader ?: return null
         val resources = resourceLoader ?: return null
@@ -206,6 +256,11 @@ class FilamentRenderer(private val context: Context) {
         uiHelper = null
         resourceLoader?.asyncCancelLoad()
         resourceLoader?.evictResourceData()
+        activeHighlightInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
+        activeHighlightInstances.clear()
+        highlightAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
+        highlightAssets.clear()
+        highlightPools.clear()
         activePieceInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
         activePieceInstances.clear()
         pieceAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
@@ -250,5 +305,5 @@ class FilamentRenderer(private val context: Context) {
         cameraController = null
     }
 
-    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f }
+    companion object { private const val TAG = "FilamentRenderer"; private const val PIECE_BOARD_OFFSET_Y = 0.12f; private const val HIGHLIGHT_BOARD_HEIGHT = 0.292f }
 }
