@@ -7,10 +7,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.warchess.reborn.ai.AIPersonality
 import com.warchess.reborn.campaign.Mission
@@ -25,6 +29,7 @@ import com.warchess.reborn.ui.theme.WarChessTheme
 
 sealed class Screen {
     object Menu : Screen()
+    object NewGameSetup : Screen()
     object Campaign : Screen()
     object PuzzleList : Screen()
     data class PuzzlePlay(val puzzle: Puzzle) : Screen()
@@ -73,7 +78,7 @@ fun AppRoot() {
         }
     }
 
-    var screen by remember { mutableStateOf<Screen>(Screen.Menu) }
+    var screen by remember { mutableStateOf<Screen>(Screen.Menu) }\n    var infoDialog by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = screen !is Screen.Menu) {
         screen = when (screen) {
@@ -86,13 +91,29 @@ fun AppRoot() {
 
     when (val s = screen) {
         Screen.Menu -> MainMenuScreen(
-            onQuickMatch = {
-                gameVm.newGame(true, AIPersonality.TACTICAL, 2, PieceColor.WHITE)
+            onNewGame = { screen = Screen.NewGameSetup },
+            onLoadGame = { infoDialog = "Load Game is listed in the original menu. Persistent save-slot support is not implemented yet; it will be added with the save/load reconstruction." },
+            onNetworkGame = { screen = Screen.NetworkLobby },
+            onOptions = { infoDialog = "Options panel reconstruction is next: camera, board visibility, captured pieces, status, gamma, sound and music." },
+            onHelp = { infoDialog = "War Chess help: select one of your pieces, then choose a highlighted legal destination. Captures will use the original attack/death presentation." },
+            onCredits = { infoDialog = "Original game: Super Empire Interactive. Reborn is an independent reconstruction and does not include proprietary original assets." },
+            onExit = { (appContext as? Activity)?.finish() }
+        )
+        Screen.NewGameSetup -> NewGameSetupScreen(
+            onStart = { mode, color, difficulty ->
+                val vsAI = mode == OriginalGameMode.WHITE_VS_COMPUTER ||
+                    mode == OriginalGameMode.BLACK_VS_COMPUTER ||
+                    mode == OriginalGameMode.AUTO_BATTLE
+                gameVm.newGame(
+                    vsAI = vsAI,
+                    personality = AIPersonality.TACTICAL,
+                    depth = ((difficulty + 1) / 2).coerceIn(1, 5),
+                    playerColor = color,
+                    autoBattle = mode == OriginalGameMode.AUTO_BATTLE
+                )
                 screen = Screen.Game()
             },
-            onCampaign = { screen = Screen.Campaign },
-            onPuzzles = { screen = Screen.PuzzleList },
-            onLan = { screen = Screen.NetworkLobby }
+            onBack = { screen = Screen.Menu }
         )
         Screen.Campaign -> CampaignScreen(
             onSelect = { m ->
@@ -125,6 +146,15 @@ fun AppRoot() {
         Screen.NetworkGame -> NetworkGameScreen(
             vm = netVm,
             onExit = { screen = Screen.Menu }
+        )
+    }
+
+    infoDialog?.let { message ->
+        AlertDialog(
+            onDismissRequest = { infoDialog = null },
+            title = { Text("War Chess") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { infoDialog = null }) { Text("OK") } }
         )
     }
 }
