@@ -40,6 +40,8 @@ class FilamentRenderer(private val context: Context) {
     private val highlightAssets = linkedMapOf<String, FilamentAsset>()
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activeHighlightInstances = mutableListOf<FilamentInstance>()
+    private var lastBoardSnapshot: List<Piece?>? = null
+    private var lastHighlightSnapshot: Triple<Int?, Set<Int>, Pair<Int, Int>?>? = null
     private var indirectLight: IndirectLight? = null
     private var cameraController: CameraController? = null
     private var fallbackOrbit = true
@@ -102,10 +104,11 @@ class FilamentRenderer(private val context: Context) {
 
     /** Synchronizes independent Filament instances with the authoritative chess-engine board. */
     fun updateBoard(board: List<Piece?>) {
-        if (!isAvailable) return
+        if (!isAvailable || lastBoardSnapshot == board) return
         val e = engine ?: return
         val s = scene ?: return
         val loader = assetLoader ?: return
+        lastBoardSnapshot = board.toList()
 
         activePieceInstances.forEach { s.removeEntities(it.entities) }
         activePieceInstances.clear()
@@ -134,10 +137,12 @@ class FilamentRenderer(private val context: Context) {
 
     /** Draws selected, legal-destination and last-move frames directly in the 3D scene. */
     fun updateHighlights(selected: Int?, legalSquares: Set<Int>, lastMove: Pair<Int, Int>?) {
-        if (!isAvailable) return
+        val snapshot = Triple(selected, legalSquares.toSet(), lastMove)
+        if (!isAvailable || lastHighlightSnapshot == snapshot) return
         val e = engine ?: return
         val s = scene ?: return
         val loader = assetLoader ?: return
+        lastHighlightSnapshot = snapshot
         activeHighlightInstances.forEach { s.removeEntities(it.entities) }
         activeHighlightInstances.clear()
         val requests = mutableListOf<Pair<String, Int>>()
@@ -258,6 +263,8 @@ class FilamentRenderer(private val context: Context) {
         resourceLoader?.evictResourceData()
         activeHighlightInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
         activeHighlightInstances.clear()
+        lastHighlightSnapshot = null
+        lastBoardSnapshot = null
         highlightAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
         highlightAssets.clear()
         highlightPools.clear()
