@@ -25,10 +25,10 @@ object PuzzleLibrary {
         ),
         Puzzle(
             id = "m1_rook_a_file",
-            fen = "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+            fen = "7k/5ppp/6K1/8/8/8/5PPP/R7 w - - 0 1",
             mateIn = 1,
             title = "🧩 كش مات من العمود",
-            hint = "افتح العمود a ثم أسقط الملك",
+            hint = "الملك الأبيض يغلق خانات الهروب",
             solutionUci = listOf("a1a8")
         ),
         Puzzle(
@@ -40,20 +40,20 @@ object PuzzleLibrary {
             solutionUci = listOf("h1h8")
         ),
         Puzzle(
-            id = "m2_classic_battery",
-            fen = "1r4k1/5ppp/8/8/8/8/5PPP/R3R1K1 w - - 0 1",
-            mateIn = 2,
-            title = "🧩 بطارية الرخين",
-            hint = "الرخ الأول يفتح الطريق للثاني",
-            solutionUci = listOf("e1e8", "b8e8", "a1e1", "e8d8", "e1e8")
+            id = "m1_rook_rank_file",
+            fen = "k7/p7/1K6/8/8/8/7R/8 w - - 0 1",
+            mateIn = 1,
+            title = "🧩 رخ يحاصر الملك",
+            hint = "الرخ يهاجم الصف الثامن والملك يغلق الهروب",
+            solutionUci = listOf("h2h8")
         ),
         Puzzle(
-            id = "m2_smothered",
+            id = "m1_smothered",
             fen = "6rk/6pp/8/6N1/8/8/8/7K w - - 0 1",
-            mateIn = 2,
+            mateIn = 1,
             title = "🧩 الحصان الخانق",
-            hint = "حصان يهاجم — ملك في زاوية محاصرة",
-            solutionUci = listOf("g5f7", "h8g8", "f7h6")
+            hint = "الحصان يغلق آخر خانات الملك",
+            solutionUci = listOf("g5f7")
         )
     )
 
