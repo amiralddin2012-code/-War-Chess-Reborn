@@ -85,19 +85,16 @@ class FilamentRenderer(private val context: Context) {
         renderer = e.createRenderer()
         scene = e.createScene()
         val memoryInfo = ActivityManager.MemoryInfo()
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
-            ?.getMemoryInfo(memoryInfo)
-        // Keep the GPU workload proportional to device memory. Filament remains
-        // the sole 3D renderer; Compose handles controls and the KMP core owns rules.
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        activityManager?.getMemoryInfo(memoryInfo)
+        // Use Android's low-RAM classification plus total memory as a conservative
+        // fallback. Keep a clean 30/60 Hz budget rather than an unstable 45 Hz target.
         val totalRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
-        targetFrameIntervalNanos = when {
-            totalRamGb < 3.5 -> 33_333_333L
-            totalRamGb < 6.5 -> 22_222_222L
-            else -> 16_666_667L
-        }
+        val lowMemoryDevice = activityManager?.isLowRamDevice == true || totalRamGb < 3.5
+        targetFrameIntervalNanos = if (lowMemoryDevice) 33_333_333L else 16_666_667L
         view = e.createView().apply {
             scene = this@FilamentRenderer.scene
-            isPostProcessingEnabled = totalRamGb >= 3.5
+            isPostProcessingEnabled = !lowMemoryDevice
             antiAliasing = View.AntiAliasing.FXAA
         }
 
