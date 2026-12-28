@@ -129,7 +129,7 @@ class GameViewModel : ViewModel() {
     }
 
     private fun applyMove(move: Move) {
-        engine.makeMove(move)
+        if (!engine.playMove(move)) return
         val nextStatus = engine.status()
         val wasCapture = move.captured != null
         state = state.copy(
@@ -168,7 +168,10 @@ class GameViewModel : ViewModel() {
                 return@launch
             }
 
-            searchedEngine.makeMove(move)
+            if (!searchedEngine.playMove(move)) {
+                state = state.copy(isThinking = false)
+                return@launch
+            }
             val nextStatus = searchedEngine.status()
             state = state.copy(
                 board = (0..63).map { searchedEngine.pieceAt(it) },
