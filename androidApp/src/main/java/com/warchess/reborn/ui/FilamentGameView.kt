@@ -62,7 +62,6 @@ fun FilamentGameView(
                 renderer.setCameraController(controller)
                 renderer.initialize(this)
                 renderer.updateBoard(board)
-            renderer.updateHighlights(selected, legalSquares, lastMove)
                 renderer.updateHighlights(selected, legalSquares, lastMove)
             }
         },
