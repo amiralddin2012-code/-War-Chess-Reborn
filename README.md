@@ -17,6 +17,7 @@ The Android source tree has been moved into `androidApp/src/main`; shared rules,
 - Kotlin 2.1 / Gradle 8.11.1 / Android Gradle Plugin 8.9.1.
 - Filament 1.71.6 for real-time 3D rendering.
 - Jetpack Compose HUD and native Android surface integration.
+- In-game 3D camera presets: cinematic framing, tactical overview, 90-degree rotation, and reset; touch orbit and pinch zoom remain available.
 - Shared chess rules and AI are isolated from Android APIs to enable the later iOS target.
 
 ## Build and validate
