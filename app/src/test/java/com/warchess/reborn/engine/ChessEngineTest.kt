@@ -24,7 +24,7 @@ class ChessEngineTest {
     @Test
     fun bishopSlidesAlongAllFourDiagonals() {
         val engine = ChessEngine()
-        assertTrue(engine.loadFromFen("7k/8/8/8/8/8/8/2B1K3 w - - 0 1"))
+        assertTrue(engine.loadFromFen("7k/8/8/8/8/8/8/K1B5 w - - 0 1"))
         val actual = engine.legalMovesFrom(2).map { it.to }.toSet()
         assertEquals("Unexpected bishop moves: $actual", setOf(9, 16, 11, 20, 29, 38, 47), actual)
     }
@@ -32,15 +32,15 @@ class ChessEngineTest {
     @Test
     fun castlingStartsAvailableAndMovingKingsideRookOnlyRemovesKingsideRight() {
         val engine = ChessEngine()
-        assertTrue(engine.loadFromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"))
+        assertTrue(engine.loadFromFen("r3k2r/p7/8/8/8/8/8/R3K2R w KQkq - 0 1"))
         assertEquals(setOf(2, 6), engine.legalMovesFrom(4).map { it.to }.filter { it == 2 || it == 6 }.toSet())
 
         val rookMove = engine.legalMovesFrom(7).firstOrNull { it.to == 15 }
         assertNotNull(rookMove)
         engine.makeMove(rookMove!!)
-        val blackKingMove = engine.legalMovesFrom(60).firstOrNull { it.to == 51 }
-        assertNotNull(blackKingMove)
-        engine.makeMove(blackKingMove!!)
+        val blackPawnMove = engine.legalMovesFrom(48).firstOrNull { it.to == 40 }
+        assertNotNull(blackPawnMove)
+        engine.makeMove(blackPawnMove!!)
 
         val whiteKingMoves = engine.legalMovesFrom(4).map { it.to }.toSet()
         assertFalse(6 in whiteKingMoves)
