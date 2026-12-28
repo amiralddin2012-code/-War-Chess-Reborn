@@ -212,7 +212,7 @@ class ChessEngine {
         }
     }
 
-    fun makeMove(move: Move): UndoInfo {
+    internal fun makeMove(move: Move): UndoInfo {
         val s = snapshot()
         applyMoveInternal(move)
         val undo = UndoInfo(s, move)
@@ -220,7 +220,7 @@ class ChessEngine {
         return undo
     }
 
-    fun undoMove(undo: UndoInfo) {
+    internal fun undoMove(undo: UndoInfo) {
         restore(undo.snapshot)
         history.removeLastOrNull()
     }
