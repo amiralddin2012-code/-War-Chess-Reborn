@@ -113,24 +113,70 @@ fun GameScreen(vm: GameViewModel, onExit: () -> Unit) {
             }
 
             if (compact) {
-                // Put the immediately playable 2D board first on narrow landscape screens.
-                // The 3D SurfaceView follows it, so a delayed/failed Filament surface cannot
-                // make the match appear to contain no board.
-                if (boardMode != BoardDisplayMode.THREE_D) {
-                    BoardPanel(title = "الرقعة المسطحة · 2D") {
-                        ChessBoard2D(
-                            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                            board = s.board,
-                            selected = s.selected,
-                            legalSquares = s.highlights,
-                            lastMove = s.lastMove,
-                            flipped = flipped,
-                            onSquareTap = vm::tapSquare
-                        )
+                // Landscape phones: keep both boards in one 16:9 screen composition.
+                // Each board occupies half the available width instead of stacking two
+                // full-width square boards vertically.
+                when (boardMode) {
+                    BoardDisplayMode.BOTH -> Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        BoardPanel(
+                            title = "الرقعة ثلاثية الأبعاد · 3D",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            FilamentGameView(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                flipped = flipped,
+                                board = s.board,
+                                selected = s.selected,
+                                legalSquares = s.highlights,
+                                lastMove = s.lastMove,
+                                arenaId = arenaIds[arenaIndex],
+                                whiteFaction = activeFactions.first,
+                                blackFaction = activeFactions.second,
+                                onSquareTap = vm::tapSquare
+                            )
+                        }
+                        BoardPanel(
+                            title = "الرقعة المسطحة · 2D",
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            ChessBoard2D(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                board = s.board,
+                                selected = s.selected,
+                                legalSquares = s.highlights,
+                                lastMove = s.lastMove,
+                                flipped = flipped,
+                                onSquareTap = vm::tapSquare
+                            )
+                        }
                     }
-                }
-                if (boardMode != BoardDisplayMode.TWO_D) {
-                    BoardPanel(title = "الرقعة ثلاثية الأبعاد · 3D") {
+                    BoardDisplayMode.TWO_D -> Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        BoardPanel(
+                            title = "الرقعة المسطحة · 2D",
+                            modifier = Modifier.fillMaxWidth(0.5f)
+                        ) {
+                            ChessBoard2D(
+                                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                board = s.board,
+                                selected = s.selected,
+                                legalSquares = s.highlights,
+                                lastMove = s.lastMove,
+                                flipped = flipped,
+                                onSquareTap = vm::tapSquare
+                            )
+                        }
+                    }
+                    BoardDisplayMode.THREE_D -> BoardPanel(
+                        title = "الرقعة ثلاثية الأبعاد · 3D",
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         FilamentGameView(
                             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                             flipped = flipped,
