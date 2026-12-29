@@ -344,6 +344,8 @@ def build(side, kind):
     arm = make_armature(kind)
     make_humanoid(side,kind,arm,M)
     make_actions(arm,kind)
+    # Fit the 1.7–2.2 m character silhouettes to the existing one-metre board tiles.
+    arm.scale = (.78,.78,.78)
     # Keep rig and meshes selected; the GLB contains the full skinned hierarchy and five clips.
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)
