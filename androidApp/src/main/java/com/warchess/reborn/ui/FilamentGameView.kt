@@ -78,15 +78,15 @@ fun FilamentGameView(
                 renderer.setCameraController(controller)
                 renderer.initialize(this)
                 renderer.setArena(arenaId)
-                renderer.updateBoard(board, whiteFaction, blackFaction, lastMove)
+                renderer.updateBoard(board, whiteFaction, blackFaction, lastMove, battleEvent?.type?.name)
                 renderer.updateHighlights(selected, legalSquares, lastMove, battleEvent?.sequence, battleEvent?.type?.name)
             }
         },
         update = {
             controller.setFlipped(flipped)
             renderer.setArena(arenaId)
-            renderer.updateBoard(board, whiteFaction, blackFaction, lastMove)
-            renderer.updateHighlights(selected, legalSquares, lastMove)
+            renderer.updateBoard(board, whiteFaction, blackFaction, lastMove, battleEvent?.type?.name)
+            renderer.updateHighlights(selected, legalSquares, lastMove, battleEvent?.sequence, battleEvent?.type?.name)
         }
     )
     Row(
