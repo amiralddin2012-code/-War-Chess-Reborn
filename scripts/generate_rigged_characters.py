@@ -354,12 +354,18 @@ def build(side, kind):
             obj.select_set(True)
     bpy.context.view_layer.objects.active = arm
     filename = os.path.join(ROOT, f"piece_{side}_{kind}.glb")
-    bpy.ops.export_scene.gltf(
-        filepath=filename, export_format="GLB", use_selection=True,
-        export_animations=True, export_nla_strips=True, export_skins=True,
-        export_materials="EXPORT", export_apply=True, export_colors=True,
-        export_texcoords=False, export_normals=True
-    )
+    export_options = {
+        "filepath": filename, "export_format": "GLB", "use_selection": True,
+        "export_animations": True, "export_nla_strips": True, "export_skins": True,
+        "export_materials": "EXPORT", "export_apply": True,
+        "export_texcoords": False, "export_normals": True
+    }
+    # Blender 5 removed the legacy export_colors switch; vertex color attributes
+    # are exported by the current glTF exporter without that option.
+    available_options = {prop.identifier for prop in bpy.ops.export_scene.gltf.get_rna_type().properties}
+    if "export_colors" in available_options:
+        export_options["export_colors"] = True
+    bpy.ops.export_scene.gltf(**export_options)
     print(f"Rigged {side} {kind}: {filename}")
 
 def main():
