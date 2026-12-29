@@ -172,7 +172,7 @@ class FilamentRenderer(private val context: Context) {
         val capturedSquare = lastMove?.second?.takeIf { square ->
             battleEventType == "CAPTURE" &&
                 previousBoard?.get(square) != null &&
-                board.getOrNull(square)?.color != previousBoard[square]?.color
+                board.getOrNull(square)?.color != previousBoard?.get(square)?.color
         }
         val capturedInstance = capturedSquare?.let { previousInstances[it] }
         lastBoardSnapshot = board.toList()
@@ -196,7 +196,6 @@ class FilamentRenderer(private val context: Context) {
 
         board.forEachIndexed { square, piece ->
             if (piece == null) return@forEachIndexed
-            val faction = if (piece.color == com.warchess.reborn.engine.Color.WHITE) whiteFaction else blackFaction
             val side = if (piece.color == com.warchess.reborn.engine.Color.WHITE) "white" else "black"
             val key = "piece_" + side + "_" + piece.type.name.lowercase()
             val asset = pieceAssets[key] ?: loadPieceAsset(key) ?: return@forEachIndexed
@@ -624,6 +623,7 @@ class FilamentRenderer(private val context: Context) {
         highlightAssets.clear()
         highlightPools.clear()
         activePieceInstances.forEach { instance -> scene?.removeEntities(instance.entities) }
+        activeDeathAnimations.forEach { death -> scene?.removeEntities(death.instance.entities) }
         activePieceInstances.clear()
         pieceInstancesBySquare.clear()
         pieceMoveAnimations.clear()
