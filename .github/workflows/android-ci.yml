@@ -35,8 +35,15 @@ jobs:
         run: |
           ls -la "$ANDROID_HOME/platforms"
           ls -la "$ANDROID_HOME/build-tools"
+      - name: Install Blender for rigged character export
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
       - name: Generate development 3D assets
         run: python3 scripts/generate_assets.py
+      - name: Generate rigged fantasy combatants
+        run: blender --background --python scripts/generate_rigged_characters.py
       - name: Validate generated GLB assets
         run: python3 scripts/validate_generated_assets.py
       - name: Compile shared Kotlin core
