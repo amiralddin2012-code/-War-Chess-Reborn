@@ -266,12 +266,12 @@ class FilamentRenderer(private val context: Context) {
     private fun characterClips(instance: FilamentInstance): Map<String, CharacterClip> =
         characterClipCache.getOrPut(instance) {
             val animator = instance.animator
-            buildMap {
-                for (index in 0 until animator.animationCount) {
-                    val name = animator.getAnimationName(index).lowercase()
-                    put(name, CharacterClip(index, animator.getAnimationDuration(index)))
-                }
+            val clips = linkedMapOf<String, CharacterClip>()
+            for (index in 0 until animator.animationCount) {
+                val name = animator.getAnimationName(index).lowercase()
+                clips[name] = CharacterClip(index, animator.getAnimationDuration(index))
             }
+            clips
         }
 
     private fun applyCharacterClip(
