@@ -77,6 +77,14 @@ def rig_bones(kind):
             ("horse.back.L", (-.22,.38,.72), (-.22,.42,.16), "horse.body"),
             ("horse.back.R", (.22,.38,.72), (.22,.42,.16), "horse.body"),
         ]
+    if kind == "knight":
+        shifted = []
+        for name, head, tail, parent in bones:
+            if not name.startswith("horse."):
+                head = (head[0], head[1], head[2] + .45)
+                tail = (tail[0], tail[1], tail[2] + .45)
+            shifted.append((name, head, tail, parent))
+        bones = shifted
     return bones
 
 def make_armature(kind):
@@ -172,6 +180,8 @@ def make_humanoid(side, kind, arm, M):
             box("Barding plate", (0,-.02,z), (.76,.13,.16), M["gold"] if z==.88 else M["cloth"],arm,"horse.body",.05)
         # Mounted warrior torso and head.
         box("Rider cuirass", (0,.04,1.48), (.58,.34,.62), M["armor"],arm,"spine",.12)
+        box("Rider waist", (0,.04,1.22), (.44,.32,.20), M["gold"],arm,"pelvis",.06)
+        box("Rider mantle", (0,.23,1.48), (.62,.12,.55), M["cloth"],arm,"spine",.08)
         sphere("Rider head", (0,.01,1.91), (.22,.20,.25), M["skin"] if not dark else M["bone"],arm,"head")
     else:
         # Distinct role silhouettes.
