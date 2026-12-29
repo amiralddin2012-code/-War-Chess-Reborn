@@ -26,6 +26,7 @@ import com.warchess.reborn.R
 import com.warchess.reborn.render.CameraController
 import com.warchess.reborn.render.FilamentRenderer
 import com.warchess.reborn.engine.Piece
+import com.warchess.reborn.game.BattleEvent
 
 /** Lifecycle-aware Filament surface. Taps select squares; drags orbit and pinch zooms. */
 @Composable
@@ -36,6 +37,7 @@ fun FilamentGameView(
     selected: Int?,
     legalSquares: Set<Int>,
     lastMove: Pair<Int, Int>?,
+    battleEvent: BattleEvent? = null,
     arenaId: String = "sky_sanctum",
     whiteFaction: String = "white_army",
     blackFaction: String = "dark_army",
@@ -77,7 +79,7 @@ fun FilamentGameView(
                 renderer.initialize(this)
                 renderer.setArena(arenaId)
                 renderer.updateBoard(board, whiteFaction, blackFaction, lastMove)
-                renderer.updateHighlights(selected, legalSquares, lastMove)
+                renderer.updateHighlights(selected, legalSquares, lastMove, battleEvent?.sequence, battleEvent?.type?.name)
             }
         },
         update = {
