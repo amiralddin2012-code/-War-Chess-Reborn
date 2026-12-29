@@ -45,6 +45,8 @@ class FilamentRenderer(private val context: Context) {
         val fromRank: Float,
         val toFile: Float,
         val toRank: Float,
+        val kind: String,
+        val battleEventType: String?,
         val startedAtNanos: Long,
         val transform: FloatArray = FloatArray(16)
     )
@@ -148,7 +150,8 @@ class FilamentRenderer(private val context: Context) {
         board: List<Piece?>,
         whiteFaction: String = "white_army",
         blackFaction: String = "dark_army",
-        lastMove: Pair<Int, Int>? = null
+        lastMove: Pair<Int, Int>? = null,
+        battleEventType: String? = null
     ) {
         val factionSnapshot = whiteFaction to blackFaction
         if (!isAvailable || (lastBoardSnapshot == board && lastFactionSnapshot == factionSnapshot)) return
@@ -213,7 +216,16 @@ class FilamentRenderer(private val context: Context) {
                 val fromFile = (oldSquare % 8).toFloat() - 3.5f
                 val fromRank = (oldSquare / 8).toFloat() - 3.5f
                 setPieceTransform(e, instance, fromFile, fromRank, PIECE_BOARD_OFFSET_Y)
-                pieceMoveAnimations += PieceMoveAnimation(instance, fromFile, fromRank, toFile, toRank, now)
+                pieceMoveAnimations += PieceMoveAnimation(
+                    instance = instance,
+                    fromFile = fromFile,
+                    fromRank = fromRank,
+                    toFile = toFile,
+                    toRank = toRank,
+                    kind = piece.type.name.lowercase(),
+                    battleEventType = battleEventType,
+                    startedAtNanos = now
+                )
             } else {
                 setPieceTransform(e, instance, toFile, toRank, PIECE_BOARD_OFFSET_Y)
             }
@@ -398,7 +410,17 @@ class FilamentRenderer(private val context: Context) {
                 // straight translation: anticipation at take-off, a lifted travel
                 // arc, then a short controlled landing settle.
                 val arc = sin(raw * Math.PI).toFloat().coerceAtLeast(0f)
-                val lift = arc * PIECE_MOVE_LIFT
+                // Each chess role has its own movement weight and attack language.
+                // This is root-level combat staging; authored skeletal animation is a later asset phase.
+                val liftFactor = when (animation.kind) {
+                    "knight" -> 1.55f
+                    "queen" -> 1.28f
+                    "bishop" -> 1.08f
+                    "rook" -> 0.62f
+                    "king" -> 0.78f
+                    else -> 0.52f
+                }
+                val lift = arc * PIECE_MOVE_LIFT * liftFactor
                 val file = animation.fromFile + (animation.toFile - animation.fromFile) * eased
                 val rank = animation.fromRank + (animation.toRank - animation.fromRank) * eased
                 val transform = animation.transform
@@ -410,11 +432,31 @@ class FilamentRenderer(private val context: Context) {
                         (animation.toFile - animation.fromFile).toDouble()
                     )
                 ).toFloat()
-                val attackSway = sin(raw * 2.0 * Math.PI).toFloat() * 7.0f
-                val bank = sin(raw * Math.PI).toFloat() * 5.0f
-                val landingPulse = 1.0f + arc * 0.045f
+                val attackSway = sin(raw * 2.0 * Math.PI).toFloat() * when (animation.kind) {
+                    "queen" -> 15.0f
+                    "knight" -> 11.0f
+                    "bishop" -> 8.0f
+                    "rook" -> 2.0f
+                    "king" -> 4.0f
+                    else -> 5.0f
+                }
+                val bank = arc * when (animation.kind) {
+                    "knight" -> 13.0f
+                    "queen" -> 9.0f
+                    "bishop" -> 5.0f
+                    else -> 2.0f
+                }
+                val captureThrust = if (animation.battleEventType == "CAPTURE") {
+                    sin(raw * Math.PI).toFloat().coerceAtLeast(0f) * 0.12f
+                } else 0f
+                val landingPulse = 1.0f + arc * when (animation.kind) {
+                    "rook", "king" -> 0.065f
+                    "queen", "knight" -> 0.055f
+                    else -> 0.035f
+                }
                 android.opengl.Matrix.rotateM(transform, 0, travelAngle + attackSway, 0f, 1f, 0f)
                 android.opengl.Matrix.rotateM(transform, 0, bank, 0f, 0f, 1f)
+                android.opengl.Matrix.translateM(transform, 0, 0f, 0f, -captureThrust)
                 android.opengl.Matrix.scaleM(transform, 0, landingPulse, 1.0f - arc * 0.025f, landingPulse)
                 engine?.let { filamentEngine ->
                     filamentEngine.transformManager.setTransform(
