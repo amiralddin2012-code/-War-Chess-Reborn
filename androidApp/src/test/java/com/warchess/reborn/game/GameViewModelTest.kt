@@ -61,6 +61,36 @@ class GameViewModelTest {
     }
 
     @Test
+    fun legalMovePublishesSequencedBattleEvent() {
+        val vm = localGame()
+
+        vm.tapSquare(8)
+        vm.tapSquare(16)
+
+        assertEquals(BattleEventType.MOVE, vm.state.battleEvent?.type)
+        assertEquals(8, vm.state.battleEvent?.from)
+        assertEquals(16, vm.state.battleEvent?.to)
+        assertEquals(1L, vm.state.battleEvent?.sequence)
+    }
+
+    @Test
+    fun capturePublishesCaptureBattleEvent() {
+        val vm = GameViewModel()
+        vm.loadPosition(
+            fen = "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
+            vsAI = false,
+            playerColor = Color.WHITE
+        )
+
+        vm.tapSquare(28)
+        vm.tapSquare(35)
+
+        assertEquals(BattleEventType.CAPTURE, vm.state.battleEvent?.type)
+        assertEquals(28, vm.state.battleEvent?.from)
+        assertEquals(35, vm.state.battleEvent?.to)
+    }
+
+    @Test
     fun illegalMoveDoesNotChangeTheEngineBoard() {
         val vm = localGame()
 
