@@ -15,6 +15,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+enum class BattleEventType { MOVE, CAPTURE, CHECK, CHECKMATE, PROMOTION }
+
+data class BattleEvent(
+    val sequence: Long,
+    val type: BattleEventType,
+    val from: Int,
+    val to: Int,
+    val status: GameStatus
+)
+
 data class GameUiState(
     val board: List<Piece?> = List(64) { null },
     val turn: Color = Color.WHITE,
@@ -29,7 +39,8 @@ data class GameUiState(
     val aiPersonality: AIPersonality = AIPersonality.TACTICAL,
     val aiDepth: Int = 2,
     val moveHistory: List<String> = emptyList(),
-    val promotionPending: Pair<Int, Int>? = null
+    val promotionPending: Pair<Int, Int>? = null,
+    val battleEvent: BattleEvent? = null
 )
 
 class GameViewModel : ViewModel() {
@@ -39,6 +50,7 @@ class GameViewModel : ViewModel() {
     private var ai = ChessAI(engine)
     private var aiJob: Job? = null
     private var gameGeneration = 0L
+    private var battleEventSequence = 0L
 
     var state by mutableStateOf(GameUiState())
         private set
@@ -136,6 +148,7 @@ class GameViewModel : ViewModel() {
         if (!engine.playMove(move)) return
         val nextStatus = engine.status()
         val wasCapture = move.captured != null
+        val battleEvent = createBattleEvent(nextStatus, wasCapture, move)
         state = state.copy(
             board = (0..63).map { engine.pieceAt(it) },
             turn = engine.turn,
@@ -144,7 +157,8 @@ class GameViewModel : ViewModel() {
             lastMove = move.from to move.to,
             status = nextStatus,
             promotionPending = null,
-            moveHistory = state.moveHistory + move.uci()
+            moveHistory = state.moveHistory + move.uci(),
+            battleEvent = battleEvent
         )
         playMoveSound(nextStatus, wasCapture, move)
         if ((state.autoBattle || (state.vsAI && engine.turn != state.playerColor)) && nextStatus !in terminalStatuses) {
@@ -177,13 +191,15 @@ class GameViewModel : ViewModel() {
                 return@launch
             }
             val nextStatus = searchedEngine.status()
+            val battleEvent = createBattleEvent(nextStatus, move.captured != null, move)
             state = state.copy(
                 board = (0..63).map { searchedEngine.pieceAt(it) },
                 turn = searchedEngine.turn,
                 lastMove = move.from to move.to,
                 status = nextStatus,
                 isThinking = false,
-                moveHistory = state.moveHistory + move.uci()
+                moveHistory = state.moveHistory + move.uci(),
+                battleEvent = battleEvent
             )
             playMoveSound(nextStatus, move.captured != null, move)
             if (state.autoBattle && nextStatus !in terminalStatuses) {
@@ -191,6 +207,18 @@ class GameViewModel : ViewModel() {
                 if (generation == gameGeneration && searchedEngine === engine) aiTurn()
             }
         }
+    }
+
+    private fun createBattleEvent(status: GameStatus, wasCapture: Boolean, move: Move): BattleEvent {
+        val type = when {
+            status == GameStatus.CHECKMATE -> BattleEventType.CHECKMATE
+            status == GameStatus.CHECK -> BattleEventType.CHECK
+            move.promotion != null -> BattleEventType.PROMOTION
+            wasCapture -> BattleEventType.CAPTURE
+            else -> BattleEventType.MOVE
+        }
+        battleEventSequence += 1L
+        return BattleEvent(battleEventSequence, type, move.from, move.to, status)
     }
 
     private fun playMoveSound(status: GameStatus, wasCapture: Boolean, move: Move) {
@@ -219,7 +247,8 @@ class GameViewModel : ViewModel() {
             lastMove = null,
             promotionPending = null,
             status = engine.status(),
-            moveHistory = state.moveHistory.dropLast(undoneMoves.coerceAtMost(state.moveHistory.size))
+            moveHistory = state.moveHistory.dropLast(undoneMoves.coerceAtMost(state.moveHistory.size)),
+            battleEvent = null
         )
     }
 
