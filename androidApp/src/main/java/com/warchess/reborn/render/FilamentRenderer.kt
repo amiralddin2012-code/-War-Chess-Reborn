@@ -72,6 +72,7 @@ class FilamentRenderer(private val context: Context) {
     private var lastFactionSnapshot: Pair<String, String>? = null
     private var currentArena: String = "board_arena"
     private var lastHighlightSnapshot: Triple<Int?, Set<Int>, Pair<Int, Int>?>? = null
+    private var lastBattleEventSequence: Long? = null
     private var indirectLight: IndirectLight? = null
     private var cameraController: CameraController? = null
     private var fallbackOrbit = true
@@ -255,10 +256,18 @@ class FilamentRenderer(private val context: Context) {
     }
 
     /** Draws selected, legal-destination and last-move frames directly in the 3D scene. */
-    fun updateHighlights(selected: Int?, legalSquares: Set<Int>, lastMove: Pair<Int, Int>?) {
+    fun updateHighlights(
+        selected: Int?,
+        legalSquares: Set<Int>,
+        lastMove: Pair<Int, Int>?,
+        battleEventSequence: Long? = null,
+        battleEventType: String? = null
+    ) {
         val snapshot = Triple(selected, legalSquares.toSet(), lastMove)
-        if (!isAvailable || lastHighlightSnapshot == snapshot) return
+        val eventChanged = battleEventSequence != null && battleEventSequence != lastBattleEventSequence
+        if (!isAvailable || (lastHighlightSnapshot == snapshot && !eventChanged)) return
         val previousSnapshot = lastHighlightSnapshot
+        if (battleEventSequence != null) lastBattleEventSequence = battleEventSequence
         val e = engine ?: return
         val s = scene ?: return
         val loader = assetLoader ?: return
@@ -270,7 +279,9 @@ class FilamentRenderer(private val context: Context) {
             requests += "highlight_last" to it.first
             requests += "highlight_last" to it.second
             // Spawn a one-shot landing burst only when a new engine move arrives.
-            if (previousSnapshot?.third != lastMove) {
+            if (eventChanged || previousSnapshot?.third != lastMove) {
+                // The event stream is authoritative; keep the impact effect synchronized
+                // even when a move is replayed after undo or a repeated position occurs.
                 requests += "effect_impact_burst" to it.second
             }
         }
@@ -498,6 +509,7 @@ class FilamentRenderer(private val context: Context) {
         activeImpactInstances.forEach { animation -> scene?.removeEntities(animation.instance.entities) }
         activeImpactInstances.clear()
         lastHighlightSnapshot = null
+        lastBattleEventSequence = null
         lastBoardSnapshot = null
         lastFactionSnapshot = null
         currentArena = "board_arena"
