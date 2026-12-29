@@ -54,10 +54,14 @@ def validate(path):
     assert document.get("bufferViews"), f"{path}: no buffer views"
 
     triangle_count = 0
+    is_character = os.path.basename(path).startswith(("piece_white_", "piece_black_"))
     for mesh in document["meshes"]:
         for primitive in mesh.get("primitives", []):
             attrs = primitive.get("attributes", {})
-            assert all(name in attrs for name in ("POSITION", "NORMAL", "COLOR_0")), f"{path}: incomplete vertex attributes"
+            required = ("POSITION", "NORMAL") if is_character else ("POSITION", "NORMAL", "COLOR_0")
+            assert all(name in attrs for name in required), f"{path}: incomplete vertex attributes"
+            if is_character:
+                assert "JOINTS_0" in attrs and "WEIGHTS_0" in attrs, f"{path}: mesh is not skinned"
             for accessor_index in attrs.values():
                 assert 0 <= accessor_index < len(document["accessors"]), f"{path}: invalid attribute accessor"
             index_accessor = primitive.get("indices")
@@ -67,7 +71,16 @@ def validate(path):
             triangle_count += accessor["count"] // 3
     minimum_triangles = 32 if os.path.basename(path).startswith("highlight_") else 100
     assert triangle_count >= minimum_triangles, f"{path}: generated geometry is unexpectedly empty"
-    print(f"Validated {os.path.basename(path)}: {len(data)} bytes, {len(document['nodes'])} node(s), {triangle_count} triangles")
+    if is_character:
+        assert document.get("skins"), f"{path}: missing skeleton skin"
+        animations = document.get("animations", [])
+        names = {item.get("name", "").lower() for item in animations}
+        expected = {"idle", "walk", "attack", "hit", "death"}
+        assert expected.issubset(names), f"{path}: missing combat clips: {sorted(expected - names)}"
+        assert any("skin" in node for node in document["nodes"]), f"{path}: no node uses a skin"
+        print(f"Validated rigged {os.path.basename(path)}: {len(document['skins'])} skin(s), clips={sorted(names)}, {triangle_count} triangles")
+    else:
+        print(f"Validated {os.path.basename(path)}: {len(data)} bytes, {len(document['nodes'])} node(s), {triangle_count} triangles")
 
 
 def main():
