@@ -56,6 +56,12 @@ class FilamentRenderer(private val context: Context) {
         val startedAtNanos: Long,
         val transform: FloatArray = FloatArray(16)
     )
+    private data class DeathAnimation(
+        val instance: FilamentInstance,
+        val square: Int,
+        val startedAtNanos: Long
+    )
+    private data class CharacterClip(val index: Int, val duration: Float)
     private data class PieceIdleAnimation(
         val instance: FilamentInstance,
         val file: Float,
@@ -66,6 +72,8 @@ class FilamentRenderer(private val context: Context) {
     private val pieceMoveAnimations = mutableListOf<PieceMoveAnimation>()
     private val pieceIdleAnimations = mutableListOf<PieceIdleAnimation>()
     private val activeImpactInstances = mutableListOf<ImpactAnimation>()
+    private val activeDeathAnimations = mutableListOf<DeathAnimation>()
+    private val characterClipCache = java.util.IdentityHashMap<FilamentInstance, Map<String, CharacterClip>>()
     private val highlightAssets = linkedMapOf<String, FilamentAsset>()
     private val highlightPools = linkedMapOf<String, MutableList<FilamentInstance>>()
     private val activeHighlightInstances = mutableListOf<FilamentInstance>()
@@ -161,11 +169,24 @@ class FilamentRenderer(private val context: Context) {
         val previousBoard = lastBoardSnapshot
         val previousFactions = lastFactionSnapshot
         val previousInstances = pieceInstancesBySquare.toMap()
+        val capturedSquare = lastMove?.second?.takeIf { square ->
+            battleEventType == "CAPTURE" &&
+                previousBoard?.get(square) != null &&
+                board.getOrNull(square)?.color != previousBoard[square]?.color
+        }
+        val capturedInstance = capturedSquare?.let { previousInstances[it] }
         lastBoardSnapshot = board.toList()
         lastFactionSnapshot = factionSnapshot
 
-        activePieceInstances.forEach { s.removeEntities(it.entities) }
+        activePieceInstances.forEach { instance ->
+            if (instance !== capturedInstance) s.removeEntities(instance.entities)
+        }
         activePieceInstances.clear()
+        if (capturedInstance != null && capturedSquare != null) {
+            setPieceTransform(e, capturedInstance, capturedSquare % 8 - 3.5f, capturedSquare / 8 - 3.5f, PIECE_BOARD_OFFSET_Y)
+            activeDeathAnimations.removeAll { it.instance === capturedInstance }
+            activeDeathAnimations += DeathAnimation(capturedInstance, capturedSquare, now)
+        }
         pieceInstancesBySquare.clear()
         pieceMoveAnimations.clear()
         pieceIdleAnimations.clear()
@@ -176,7 +197,8 @@ class FilamentRenderer(private val context: Context) {
         board.forEachIndexed { square, piece ->
             if (piece == null) return@forEachIndexed
             val faction = if (piece.color == com.warchess.reborn.engine.Color.WHITE) whiteFaction else blackFaction
-            val key = "faction_" + faction + "_" + piece.type.name.lowercase()
+            val side = if (piece.color == com.warchess.reborn.engine.Color.WHITE) "white" else "black"
+            val key = "piece_" + side + "_" + piece.type.name.lowercase()
             val asset = pieceAssets[key] ?: loadPieceAsset(key) ?: return@forEachIndexed
             val pool = piecePools.getOrPut(key) { mutableListOf() }
             val usedForKey = usedInstances.getOrPut(key) { mutableSetOf() }
@@ -204,8 +226,9 @@ class FilamentRenderer(private val context: Context) {
                     }
             } else null
             val reused = oldSquare?.let { previousInstances[it] }
-            val instance = reused ?: pool.firstOrNull { it !in usedForKey }
-                ?: loader.createInstance(asset)?.also { pool.add(it) }
+            val instance = reused ?: pool.firstOrNull { candidate ->
+                candidate !in usedForKey && activeDeathAnimations.none { it.instance === candidate }
+            } ?: loader.createInstance(asset)?.also { pool.add(it) }
                 ?: return@forEachIndexed
             usedForKey += instance
             if (oldSquare != null && reused != null) claimedPreviousSquares += oldSquare
@@ -239,6 +262,32 @@ class FilamentRenderer(private val context: Context) {
                 phase = (square * 0.73f) % (2f * Math.PI.toFloat())
             )
         }
+    }
+
+    private fun characterClips(instance: FilamentInstance): Map<String, CharacterClip> =
+        characterClipCache.getOrPut(instance) {
+            val animator = instance.animator
+            buildMap {
+                for (index in 0 until animator.animationCount) {
+                    val name = animator.getAnimationName(index).lowercase()
+                    put(name, CharacterClip(index, animator.getAnimationDuration(index)))
+                }
+            }
+        }
+
+    private fun applyCharacterClip(
+        instance: FilamentInstance,
+        clipName: String,
+        elapsedSeconds: Float,
+        loop: Boolean = true
+    ): Float {
+        val clip = characterClips(instance)[clipName.lowercase()] ?: return 0f
+        val animator = instance.animator
+        val duration = clip.duration.coerceAtLeast(0.001f)
+        val time = if (loop) elapsedSeconds % duration else elapsedSeconds.coerceIn(0f, duration)
+        animator.applyAnimation(clip.index, time)
+        animator.updateBoneMatrices()
+        return duration
     }
 
     private fun setPieceTransform(engine: Engine, instance: FilamentInstance, file: Float, rank: Float, y: Float) {
@@ -421,6 +470,9 @@ class FilamentRenderer(private val context: Context) {
                     else -> 0.52f
                 }
                 val lift = arc * PIECE_MOVE_LIFT * liftFactor
+                val elapsedSeconds = (now - animation.startedAtNanos).coerceAtLeast(0L) / 1_000_000_000f
+                val clip = if (animation.battleEventType == "CAPTURE" && raw < 0.82f) "Attack" else "Walk"
+                applyCharacterClip(animation.instance, clip, elapsedSeconds)
                 val file = animation.fromFile + (animation.toFile - animation.fromFile) * eased
                 val rank = animation.fromRank + (animation.toRank - animation.fromRank) * eased
                 val transform = animation.transform
@@ -472,6 +524,7 @@ class FilamentRenderer(private val context: Context) {
             val filamentEngine = engine
             pieceIdleAnimations.forEach { idle ->
                 if (moving.any { it.instance === idle.instance }) return@forEach
+                applyCharacterClip(idle.instance, "Idle", (seconds + idle.phase).toFloat())
                 val breathing = sin(seconds * 2.15 + idle.phase).toFloat() * 0.024f
                 val sway = sin(seconds * 1.35 + idle.phase).toFloat() * 1.25f
                 val transform = idle.transform
@@ -484,6 +537,18 @@ class FilamentRenderer(private val context: Context) {
                     activeEngine.transformManager.setTransform(
                         activeEngine.transformManager.getInstance(idle.instance.root), transform
                     )
+                }
+            }
+        }
+        if (activeDeathAnimations.isNotEmpty()) {
+            val iterator = activeDeathAnimations.iterator()
+            while (iterator.hasNext()) {
+                val death = iterator.next()
+                val elapsed = (frameTimeNanos - death.startedAtNanos).coerceAtLeast(0L) / 1_000_000_000f
+                val duration = applyCharacterClip(death.instance, "Death", elapsed, loop = false)
+                if (duration <= 0f || elapsed >= duration) {
+                    scene?.removeEntities(death.instance.entities)
+                    iterator.remove()
                 }
             }
         }
@@ -566,6 +631,8 @@ class FilamentRenderer(private val context: Context) {
         pieceAssets.values.forEach { asset -> assetLoader?.destroyAsset(asset) }
         pieceAssets.clear()
         piecePools.clear()
+        activeDeathAnimations.clear()
+        characterClipCache.clear()
         boardAsset?.let { asset ->
             scene?.removeEntities(asset.entities)
             scene?.removeEntities(asset.lightEntities)
