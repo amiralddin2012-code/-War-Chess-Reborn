@@ -44,8 +44,12 @@ def mat(name, rgba, metallic=0.25, roughness=0.42, emission=0.0):
     p.inputs["Metallic"].default_value = metallic
     p.inputs["Roughness"].default_value = roughness
     if emission:
-        p.inputs["Emission Color"].default_value = rgba
-        p.inputs["Emission Strength"].default_value = emission
+        emission_color = p.inputs.get("Emission Color") or p.inputs.get("Emission")
+        emission_strength = p.inputs.get("Emission Strength")
+        if emission_color:
+            emission_color.default_value = rgba
+        if emission_strength:
+            emission_strength.default_value = emission
     return m
 
 def rig_bones(kind):
